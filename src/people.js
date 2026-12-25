@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { c1Floor } from './levels.js';
+import { eastRoads } from './dorm-data.js';
 
 // The local frame of each student faces +Z. All dimensions below are metres,
 // before applying the individual height and build of the student.
@@ -464,11 +465,24 @@ function makeRig(group, count, studyCount) {
   const batches = [], colors = new Map();
   const euler = new THREE.Euler(), scale = new THREE.Vector3();
   const piece = new THREE.Matrix4();
+  let fixture = 0;
   function batch(geometry, capacity, material = fabric, cast = true, baseCount=count) {
-    const mesh = new THREE.InstancedMesh(geometry, material, max(1, baseCount) * capacity);
+    const slots = max(1, baseCount) * capacity;
+    const lit = material.isMeshLambertMaterial || material.isMeshPhongMaterial || false;
+    if (lit) {
+      // Distinct instance lists can reuse the same vertex and index buffers.
+      // The single-byte lighting class belongs to this list, not its shape.
+      const shape = new THREE.BufferGeometry();
+      shape.index = geometry.index;
+      for (const [key, attr] of Object.entries(geometry.attributes)) shape.setAttribute(key,attr);
+      shape.setAttribute('roomLight',new THREE.InstancedBufferAttribute(new Uint8Array(slots),1)
+        .setUsage(THREE.DynamicDrawUsage));
+      geometry = shape;
+    }
+    const mesh = new THREE.InstancedMesh(geometry, material, slots);
     mesh.frustumCulled = false; // Individual students are culled before packing.
     mesh.castShadow = cast;
-    mesh.receiveShadow = material.isMeshLambertMaterial || material.isMeshPhongMaterial || false;
+    mesh.receiveShadow = lit;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(mesh);
     batches.push(mesh);
@@ -518,6 +532,8 @@ function makeRig(group, count, studyCount) {
     pose(piece, parent, x, y, z, rx, ry, rz).scale(scale.set(w, h, d));
     const index = mesh.count++;
     mesh.setMatrixAt(index, piece);
+    const lighting = mesh.geometry.attributes.roomLight;
+    if (lighting) lighting.array[index] = fixture;
     if (!colors.has(color)) colors.set(color, new THREE.Color(color));
     mesh.setColorAt(index, colors.get(color));
   }
@@ -579,6 +595,7 @@ function makeRig(group, count, studyCount) {
     }
   }
   function draw(a, t, distance) {
+    fixture = a.dorm ? 2 : a.indoor ? 1 : 0;
     const seated=a.seated;
     const close = distance < 9, near = distance < (a.indoor ? 9.5 : 16), far = distance > 105;
     const sphere = near ? rounded : simple;
@@ -810,7 +827,8 @@ function makeRig(group, count, studyCount) {
         mesh.visible = mesh.count > 0;
         if (!mesh.visible) continue;
         // Upload only the visible prefix, including when transitioning LODs.
-        for (const attr of [mesh.instanceMatrix, mesh.instanceColor]) {
+        for (const attr of [mesh.instanceMatrix, mesh.instanceColor,mesh.geometry.attributes.roomLight]) {
+          if (!attr) continue;
           attr.clearUpdateRanges();
           attr.addUpdateRange(0, mesh.count * attr.itemSize);
           attr.needsUpdate = true;
@@ -890,6 +908,51 @@ function clearForecourt(a) {
   }
 }
 
+// Follow the actual lane bends from the east campus survey. Joining the
+// paths by their shared OSM vertices preserves the narrow links between the
+// gates, dormitory courts and the pavement of phố Tạ Quang Bửu.
+function dormWalks(){
+  const road = i => eastRoads[i][1];
+  const main = road(6), west = road(1).slice(4).reverse();
+  const east = road(19), junction = road(18);
+  return [
+    // Cổng Trần Đại Nghĩa to the inner gate, through to the B5/B6 junction.
+    [11,2.56,[[280.3,-3.58],...west.slice(1),...main.slice(1,6)]],
+    // Sidewalk to the south of B8, bending around the service centre.
+    [9,1.62,[...junction,...east.slice(1,10)]],
+    // Through the narrow path west of the sports fields.
+    [7,1.44,[...road(24),...road(25).slice(1)]],
+    // Cross campus behind B7bis and continue towards the football pitches.
+    [6,1.41,[...road(27),...road(22).slice().reverse()]],
+    // East side of the basketball court to the B5 gallery.
+    [7,1.31,road(23).slice().reverse().slice(0,-1)],
+    // Eastern footway to B10 via the main entrance pavement.
+    [9,1.53,[...east.slice(6,17).reverse(),[434.5,-55.3],
+      ...road(4).slice(1,-1).reverse(),[468,-55.1],[468,-43.4]]],
+    // Căng tin B5–9 to the end of the central lane.
+    [6,1.39,[...road(11).slice().reverse(),main.at(-1)]],
+    // Reach the B9 steps down the open strip between the exercise stations.
+    [5,1.56,[main[5],road(11)[1],[403,-147.95],[404,-146.75],[404,-124.16]]]
+  ].map(([count,width,points])=>({count,width,points}));
+}
+
+function clearDormEdges(a) {
+  // The south touchline of the football courts is slightly skewed. The
+  // usable strip between the fence and the south-side shelter narrows to
+  // about a metre along the route to B10, so stay centred there.
+  if (a.x > 373 && a.x < 428 && a.z > -66 && a.z < -61) {
+    const k=clip((a.x-373.4)/53.9,0,1);
+    a.z=max(a.z,-64.785+1.096*k);
+  }
+  // Keep to the centre of the two narrow portals at the dorm entrance.
+  if (abs(a.x-296.4)<3 && abs(a.z+3.4)<2.5) {
+    a.z-=.49*(a.z+3.4)*(1-smooth(abs(a.x-296.4),.45,3));
+  }
+  if (abs(a.z+13.2)<3 && abs(a.x-364.8)<2.5) {
+    a.x-=.49*(a.x-364.8)*(1-smooth(abs(a.z+13.2),.45,3));
+  }
+}
+
 // Occupant anchors are in world metres. y is the finished floor and yaw 0
 // faces +Z. Seated readers need a 45 cm seat and a 76 cm high table, centred
 // 47 cm in front of the chair. Their props are attached to the table frame.
@@ -926,13 +989,14 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
     people.push(a);
     return a;
   }
-  for (const { points, count, width = 2 } of routes) {
+  function addWalkers({points,count,width=2},east=false) {
     const path = pathFrom(points);
-    if (path.length < .5) continue;
+    if (path.length < .5) return;
     const offset = rand();
     for (let i = 0; i < count; i++) {
       const a = person();
       a.path = path;
+      a.east = east;
       a.crossesSteps = points.some(([x,z])=>abs(x-11)<7.5 && z>-242)
         && points.some(([x,z])=>abs(x-11)<7.5 && z<=-242);
       a.lane = min(2.2, max(0, width * .5 - .33)) * (.23 + rand() * .72);
@@ -941,6 +1005,7 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
       a.offset = path.length * 2 * (offset + (i + .33 * rand()) / count);
     }
   }
+  for (const route of routes) addWalkers(route);
   for (const [x, z] of groups) {
     const number = pick([2, 2, 3, 3, 4]), heading = rand() * TAU;
     const radius = .38 + number * .108, threshold = rand();
@@ -954,11 +1019,19 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
       a.z = z - radius * cos(a.yaw);
     }
   }
+  if (occupants.some(a=>a.x>290)) {
+    // Reserve an independent random sequence for the dormitory extension.
+    const saved=state;
+    state=861777;
+    for(const path of dormWalks()) addWalkers(path,true);
+    state=saved;
+  }
   const outdoorCount = people.length;
   let studyCount = 0;
   for (const anchor of occupants) {
     const a = person();
     a.indoor = true;
+    a.dorm = anchor.x > 290;
     a.x = anchor.x;
     a.z = anchor.z;
     a.yaw = anchor.yaw ?? 0;
@@ -992,22 +1065,20 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
     const cache=mat.customProgramCacheKey();
     mat.onBeforeCompile=(shader,renderer)=>{
       old.call(mat,shader,renderer);
-      shader.vertexShader='varying float fixture;\n'+shader.vertexShader.replace('#include <project_vertex>',`
-        vec3 a=instanceMatrix[3].xyz;
-        bool library=a.z>44.8 && a.z<87. && a.x>98. && a.x<138.;
-        bool classroom=a.z< -19. && a.z> -111. && a.x>219. && a.x<242.;
-        bool theatre=a.z< -119. && a.z> -190. && a.x> -89. && a.x< -55.;
-        fixture=library||classroom||theatre?1.:0.;
+      shader.vertexShader='attribute float roomLight; varying float fixture;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+        fixture=roomLight;
         #include <project_vertex>
       `);
       shader.fragmentShader='varying float fixture;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
         float facing=max(0.,dot(normal,mat3(viewMatrix)*normalize(vec3(.25,1.,.32))));
-        vec3 bounced=diffuseColor.rgb*vec3(1.04,.97,.87)*(.49+.44*facing);
-        outgoingLight=mix(outgoingLight,.64*outgoingLight+bounced,fixture);
+        float dorm=step(1.5,fixture);
+        vec3 lampTint=mix(vec3(1.04,.97,.87),vec3(1.01,.956,.895),dorm);
+        vec3 bounced=diffuseColor.rgb*lampTint*mix(.49+.44*facing,.39+.29*facing,dorm);
+        outgoingLight=mix(outgoingLight,(.64-.16*dorm)*outgoingLight+bounced,min(1.,fixture));
         #include <opaque_fragment>
       `);
     };
-    mat.customProgramCacheKey=()=>cache+'-ceil';
+    mat.customProgramCacheKey=()=>cache+'-room-light';
   }
   const sphere = new THREE.Sphere(new THREE.Vector3(), 1.46);
   const frustum = new THREE.Frustum(), view = new THREE.Matrix4();
@@ -1015,11 +1086,19 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
   function update(t, night, camera, hr = 12) {
     const busy = smooth(hr, 5.4, 7.4) * (1 - smooth(hr, 17.1, 22.6));
     const density = .15 + .85 * busy;
+    // Evening footfall lasts longer next to the dorms and sports fields.
+    const residents = .14 + .86*smooth(hr,5.5,7.5)*(1-smooth(hr,20.2,23.7));
+    camera.updateWorldMatrix(true,false);
+    frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    // Include neighbours outside the frame for the avoidance calculation.
+    sphere.radius=4.9;
     active.length = 0;
     for (let i=0;i<outdoorCount;i++) {
       const a = people[i];
-      if (a.threshold > density) continue;
+      if (a.threshold > (a.east ? residents : density)) continue;
       locate(a, t);
+      sphere.center.set(a.x,1.4,a.z);
+      if (!frustum.intersectsSphere(sphere)) continue;
       active.push(a);
     }
     // Anticipate encounters and sidestep in each walker's local frame.
@@ -1036,19 +1115,20 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
         const factor = (1 - smooth(abs(lateral), .12, .84)) * (1 - smooth(abs(ahead), .1, ahead < 0 ? .84 : 1.65));
         side += (lateral < -.055 ? 1 : -1) * factor * (b.path ? .385 : .64);
       }
-      const target = clip(side, -.67, .67);
+      const limit = a.east ? .28 : .67;
+      const target = clip(side, -limit, limit);
       const dt = t - (a.time ?? t);
       a.dodge = dt <= 0 || dt > .5 ? target : THREE.MathUtils.damp(a.dodge, target, 6, dt);
       a.time = t;
     }
-    camera.updateWorldMatrix(true, false);
-    frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    sphere.radius=1.46;
     rig.reset();
     for (const a of active) {
       if (a.path) {
         a.x += cos(a.yaw) * a.dodge;
         a.z -= sin(a.yaw) * a.dodge;
-        clearForecourt(a);
+        if(a.east)clearDormEdges(a);
+        else clearForecourt(a);
       }
       a.floor = c1Floor(a.x,a.z);
       sphere.center.set(a.x, .96+a.floor, a.z);
@@ -1059,10 +1139,11 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
     // visible readers in place while the user changes the simulated hour.
     for (let i=outdoorCount;i<people.length;i++) {
       const a=people[i];
+      if (a.dorm && abs(camera.position.y-(a.floor+1.775))>1.98) continue;
       sphere.center.set(a.x, a.floor + (a.seated ? .87 : .96), a.z);
-      const distance=camera.position.distanceTo(sphere.center);
-      if (distance > 28 || !frustum.intersectsSphere(sphere)) continue;
-      rig.draw(a,t,distance);
+      const squared=camera.position.distanceToSquared(sphere.center);
+      if (squared > (a.dorm ? 225 : 784) || !frustum.intersectsSphere(sphere)) continue;
+      rig.draw(a,t,Math.sqrt(squared));
     }
     rig.commit();
   }

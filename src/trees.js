@@ -119,5 +119,5 @@ export function trees(scene,B,shade){
     }
     if(clear)tree(x,z,7+rnd()*7,rnd()<.06);
   }
-  return {coords,update(t){wind.value=t}};
+  return {coords,tree,palm,update(t){wind.value=t}};
 }

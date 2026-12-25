@@ -1,3 +1,5 @@
+import {buildDormBuildings} from './dorm-buildings.js';
+import {dormCampus} from './dorm-campus.js';
 import {buildC7Interior} from './c7-interior.js';
 import {buildC2Interior} from './c2-interior.js';
 import {buildLibraryInterior} from './library-interior.js';
@@ -26,7 +28,8 @@ export const places=[
   ['Cổng Parabol','Parabol','Giải Phóng',[-138.4,2.08,-12.6],[-121,3.32,-11],[-121,-11]],
   ['Vườn hoa C1','Vườn hoa','Khu C',[10,3.4,-117],[13,4.2,-139],[13,-137]],
   ['Tòa nhà C7','Nhà C7','Khu C',[132,37,5],[204,17,-69],[210,-65]],
-  ['Toàn cảnh Bách khoa','Toàn cảnh','Hà Nội',[-144,284,-355],[43,1,-112],[48,-69]]
+  ['Toàn cảnh Bách khoa','Toàn cảnh','Hà Nội',[-144,284,-355],[43,1,-112],[48,-69]],
+  ['Khu ký túc xá','Ký túc xá','Trần Đại Nghĩa',[345,44,-6],[395,3,-102],[365,-40]]
 ];
 const routes=[
   [8,2.5,[[-33,-253],[9,-253],[55,-253]]],
@@ -51,7 +54,7 @@ const routes=[
 const groups=[[5.5,-243.15],[21,-242.95],[-7.7,-253.35],[30,-253],[120,22],[107,29],[101,10],[135,30],[73,74],[2,93],[7,-128],[8,-145],[-128,-13],[-115,-7],[174,-80],[194,-13],[-47,-10]];
 export function buildWorld(renderer){
   const scene=new T.Scene(),B=batch(scene);
-  const {shade,canvas}=ground(scene);
+  const {shade,canvas,lights}=ground(scene);
   const sky=daylight(scene,renderer);
   const c1=buildC1(),lib=buildLibrary();
   c1.group.position.set(11,.1,-222);c1.group.rotation.y=Math.PI;
@@ -62,16 +65,19 @@ export function buildWorld(renderer){
   const plaza=plazas(scene,B,shade);
   const tree=trees(scene,B,shade);
   const leaves=canopy(scene,shade);
+  const dormGroup=new T.Group();scene.add(dormGroup);
+  const dorm=buildDormBuildings(dormGroup);
+  const east=dormCampus(scene,shade,tree);
   const staticUpdate=B.finish();
-  const rooms=[buildC7Interior(scene),buildC2Interior(scene),...buildLibraryInterior(scene)];
+  const rooms=[buildC7Interior(scene),buildC2Interior(scene),...buildLibraryInterior(scene),...dorm.rooms];
   const c7=scene.getObjectByName('C7 · Giảng đường và hai sân trời');
   const shell=new T.Mesh(new T.BoxGeometry(23,4.1,92),new T.MeshLambertMaterial({color:0xdcdcd7}));
   shell.position.set(230.5,2.15,-65.3);scene.add(shell);
-  const updates=[...new Set(rooms.map(r=>r.update))];
+  const updates=[...new Set(rooms.map(r=>r.update).filter(Boolean))];
   const people=buildPeople(routes,groups,rooms.flatMap(room=>room.people??[]));
   const bounce=new T.PointLight(0xfff4da,0,9,2);scene.add(bounce);
   scene.add(people.group);
-  const traffic=buildTraffic(scene);
+  const traffic=buildTraffic(scene,east.obstacles);
   const water=buildWater(scene,lake);
   const project=photographicLens(renderer);
   const reflect=localReflections(renderer,scene,scene.getObjectByName('Sàn sảnh C1'),scene.getObjectByName('Nước đài phun'));
@@ -80,23 +86,30 @@ export function buildWorld(renderer){
     const night=sky.update(t,hour,camera,focus);
     for(const update of updates)update(t,night,camera);
     const p=camera.position;
-    const interior=rooms.find(r=>(r.id==='reading'?p.y>10:p.y<10)&&r.sample(p.x,p.z)!=null);
+    const evening=T.MathUtils.smoothstep(hour,16.5,18.25)*(1-T.MathUtils.smoothstep(hour,21.75,22.25));
+    lights.set(night,evening*night);
+    dormGroup.visible=p.x>40||p.y>50||p.z> -210||focus.x>p.x+24;
+    if(dormGroup.visible)dorm.update(t,night,camera);
+    east.update(t,night,camera,evening);
+    const interior=rooms.find(r=>(r.story||(r.id==='reading'?p.y>10:p.y<10))&&r.sample(p.x,p.z,p.y-1.62)!=null);
     // Limit the view distance inside enclosed rooms and cull distant details.
-    c7.visible=p.x>54&&p.z<120&&p.y<102;
+    c7.visible=p.x>54&&p.x<319&&p.z<120&&p.y<102;
     shell.visible=!c7.visible;
     const enclosed=interior?.id==='c2'&&p.x< -61;
     const inRoom=interior?.id==='class'&&p.x>232&&p.z< -93;
-    const far=enclosed?105:inRoom?340:1400;
+    const inDorm=interior?.story&&p.y<interior.floors*interior.storyHeight+1;
+    const inCar=interior?.elevator?.rider(p.x,p.z);
+    const far=inCar?72:inDorm?185:enclosed?105:inRoom?340:1400;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
     bounce.position.copy(p);bounce.position.y+=.69;
     bounce.intensity=interior?1.45+night*.68:0;
     staticUpdate(night);landmarks(t,night);
     c1.update(t,night);lib.update(t,night,hour);
-    tree.update(t);leaves(t);plaza(t,night);
+    tree.update(t);leaves(t,p);plaza(t,night);
     traffic(t,night,hour,camera);people.update(t,night,camera,hour);
-    if(!enclosed&&!inRoom)water(t,night,camera,renderer,sky.dir,sky.horizon);
+    if(p.x<268&&!enclosed&&!inRoom&&!inCar&&!interior?.elevator)water(t,night,camera,renderer,sky.dir,sky.horizon);
     reflect(t,camera);
     project(scene,camera,sky.dir,night);
   }
-  return {scene,canvas,render,rooms,treeTrunks:tree.coords};
+  return {scene,canvas,render,rooms,treeTrunks:tree.coords,obstacles:east.obstacles.concat(dorm.obstacles)};
 }

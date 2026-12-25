@@ -16,8 +16,8 @@ if(process.env.ESBUILD_BINARY){
   js=(await build({entryPoints:['src/app.js'],bundle:true,minify:true,write:false,legalComments:'inline',alias:aliases})).outputFiles[0].text;
 }
 const read=f=>fs.readFileSync(f,'utf8');
-const previews=Array.from({length:7},(_,i)=>'data:image/jpeg;base64,'+fs.readFileSync('assets/'+i+'.jpg').toString('base64'));
-const interiors=['c7','hanh-lang','sanh','411','c2','hoi-thao','c1'].map(id=>
+const previews=Array.from({length:8},(_,i)=>'data:image/jpeg;base64,'+fs.readFileSync('assets/'+i+'.jpg').toString('base64'));
+const interiors=['c7','hanh-lang','sanh','411','c2','hoi-thao','c1','lift','b10','b9','b6','thang-bo'].map(id=>
   'data:image/jpeg;base64,'+fs.readFileSync('assets/rooms/'+id+'.jpg').toString('base64'));
 const photos=Object.fromEntries(fs.readdirSync('assets/materials').filter(f=>f.endsWith('.jpg')).map(f=>[
   f.slice(0,-4),'data:image/jpeg;base64,'+fs.readFileSync('assets/materials/'+f).toString('base64')

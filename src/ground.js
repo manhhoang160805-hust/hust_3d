@@ -1,9 +1,11 @@
+import {paintEast,lampMask} from './dorm-ground.js';
 import * as T from 'three';
 import {blocks,grass,paths,roads} from './map-data.js';
 import {canvas,texture,rnd,tau,surface} from './kit.js';
 
 export function ground(scene){
-  const g=canvas(4096), scale=8;
+  const scale=matchMedia('(pointer:coarse) and (max-width:900px)').matches?5:8;
+  const g=canvas(512*scale);
   g.scale(scale,scale);g.translate(220,328);
   function paving(colors,unit,grid=4) {
     const c=canvas(unit*grid);
@@ -49,7 +51,13 @@ export function ground(scene){
   for(const p of rr)line(p,'#868889',5.6);
   street([[-200,-300],[300,-300]],26);
   street([[-166,-300],[-166,189]],26);
-  street([[292,-300],[292,189]],24);
+  const east=canvas(320*scale,384*scale);
+  east.scale(scale,scale);east.translate(-292,260);
+  paintEast(east);
+  g.save();g.beginPath();g.rect(266,-260,26,384);g.clip();paintEast(g);g.restore();
+  street([[275.6,-300],[275.6,189]],16);
+  line([[275.6,-297],[275.6,184]],'#ddd293',.21);
+  for(let x=268;x<283.5;x+=1.07)rect(x,-10,.55,4,'#dedaca');
   for(const [a,b] of [[[-225,-300],[292,-300]],[[-166,-305],[-166,188]]]){
     line([a,b],'#d6b66d',.35);
     g.setLineDash([3,4]);
@@ -105,13 +113,13 @@ export function ground(scene){
   }
   for(let i=0;i<8;i++)rect(11,-222,164+i*1.2,18+i,'#3528170d');
   function shade(x,z,r,opacity=.5){
-    const gradient=g.createRadialGradient(x,z,0,x,z,r);
+    const ctx=x>292?east:g;
+    const gradient=ctx.createRadialGradient(x,z,0,x,z,r);
     gradient.addColorStop(0,'rgba(15,22,12,'+opacity+')');
     gradient.addColorStop(.5,'rgba(24,28,17,'+(opacity*.52)+')');
     gradient.addColorStop(1,'rgba(29,40,28,0)');
-    rect(x,z,r*2,r*2,gradient);
+    ctx.fillStyle=gradient;ctx.fillRect(x-r,z-r,r*2,r*2);
   }
-  const map=texture(g);
   const noise=canvas(512);
   const data=noise.createImageData(512,512);
   for(let i=0;i<data.data.length;i+=4){
@@ -119,37 +127,50 @@ export function ground(scene){
   }
   noise.putImageData(data,0,0);
   const grain=new T.CanvasTexture(noise.canvas);grain.wrapS=grain.wrapT=T.RepeatWrapping;
-  const material=new T.MeshPhongMaterial({map,specular:'#373331',shininess:19});
-  material.onBeforeCompile=s=>{
-    s.uniforms.grain={value:grain};
-    for(const [key,id] of Object.entries({grassMap:'leafy_grass',roadMap:'asphalt_03',tileMap:'concrete_pavement',tileN:'concrete_pavement_nor',brickMap:'square_concrete_pavers',brickN:'square_concrete_pavers_nor'}))s.uniforms[key]={value:surface(id)};
-    s.fragmentShader='uniform sampler2D grain,grassMap,roadMap,tileMap,tileN,brickMap,brickN;\n'+s.fragmentShader.replace('#include <map_fragment>',`
-     #include <map_fragment>
-     vec2 site=vec2(vMapUv.x*512.-220.,184.-512.*vMapUv.y);
-     vec3 base=diffuseColor.rgb;
-     float lawn=smoothstep(.009,.054,base.g-base.r);
-     float tar=(1.-smoothstep(.012,.055,abs(base.r-base.b)))*(1.-smoothstep(.26,.36,base.g));
-     float court=smoothstep(.08,.16,base.r-base.b);
-     float weather=texture2D(grain,site*.00032).r-.5;
-     float micro=texture2D(grain,site*.09).r-.5;
-     vec3 g=texture2D(grassMap,site*.294).rgb;
-     vec3 a=texture2D(roadMap,site*.31).rgb;
-     vec3 paving=texture2D(tileMap,site/3.6).rgb;
-     vec3 brick=texture2D(brickMap,site/2.7).rgb;
-     vec2 bump=mix(texture2D(tileN,site/3.6).rg,texture2D(brickN,site/2.7).rg,court)*2.-1.;
-     vec3 result=base*mix(paving*1.92,brick*2.09,court)*.94;
-     result=mix(result,base*(a*vec3(2.6,2.96,3.29)),tar);
-     result=mix(result,base*vec3(1.21,1.32,1.35)*g*g*1.92,lawn);
-     diffuseColor.rgb=result*(.98+micro*.52+weather*(.67+lawn*1.55));
-    `).replace('#include <normal_fragment_maps>',`
-      #include <normal_fragment_maps>
-      normal=normalize(normal+mat3(viewMatrix)*vec3(bump.x,0.,-bump.y)*.78*(1.-max(tar,lawn)));
-      specularStrength*=.53*(1.-lawn);
-    `);
-  };
-  const plane=new T.Mesh(new T.PlaneGeometry(512,512),material);
-  plane.rotation.x=-Math.PI/2;plane.position.set(36,.1,-72);plane.receiveShadow=true;scene.add(plane);
+  const mask=canvas(512);lampMask(mask);
+  const nightMask=new T.CanvasTexture(mask.canvas),lights=new T.Vector2();
+  function tile(ctx,X,Z,W,D){
+    const material=new T.MeshPhongMaterial({map:texture(ctx),specular:'#373331',shininess:19});
+    material.onBeforeCompile=s=>{
+      s.uniforms.spillMap={value:nightMask};s.uniforms.circuits={value:lights};
+      s.uniforms.siteBox={value:new T.Vector4(X,Z,W,D)};
+      s.uniforms.grain={value:grain};
+      for(const [key,id] of Object.entries({grassMap:'leafy_grass',roadMap:'asphalt_03',tileMap:'concrete_pavement',tileN:'concrete_pavement_nor',brickMap:'square_concrete_pavers',brickN:'square_concrete_pavers_nor'}))s.uniforms[key]={value:surface(id)};
+      s.fragmentShader='uniform vec4 siteBox; uniform vec2 circuits; uniform sampler2D spillMap,grain,grassMap,roadMap,tileMap,tileN,brickMap,brickN;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+       #include <map_fragment>
+       vec2 site=siteBox.xy+vec2(vMapUv.x,1.-vMapUv.y)*siteBox.zw;
+       vec2 local=(site-vec2(292.,-260.))/vec2(320.,384.);
+       vec2 pools=texture2D(spillMap,vec2(local.x,1.-local.y)).rg*circuits;
+       vec3 base=diffuseColor.rgb;
+       float lawn=smoothstep(.009,.054,base.g-base.r);
+       float tar=(1.-smoothstep(.012,.055,abs(base.r-base.b)))*(1.-smoothstep(.26,.36,base.g));
+       float court=smoothstep(.08,.16,base.r-base.b);
+       float weather=texture2D(grain,site*.00032).r-.5;
+       float micro=texture2D(grain,site*.09).r-.5;
+       vec3 g=texture2D(grassMap,site*.294).rgb;
+       vec3 a=texture2D(roadMap,site*.31).rgb;
+       vec3 paving=texture2D(tileMap,site/3.6).rgb;
+       vec3 brick=texture2D(brickMap,site/2.7).rgb;
+       vec2 bump=mix(texture2D(tileN,site/3.6).rg,texture2D(brickN,site/2.7).rg,court)*2.-1.;
+       vec3 result=base*mix(paving*1.92,brick*2.09,court)*.94;
+       result=mix(result,base*(a*vec3(2.6,2.96,3.29)),tar);
+       result=mix(result,base*vec3(1.21,1.32,1.35)*g*g*1.92,lawn);
+       diffuseColor.rgb=result*(.98+micro*.52+weather*(.67+lawn*1.55));
+      `).replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        normal=normalize(normal+mat3(viewMatrix)*vec3(bump.x,0.,-bump.y)*.78*(1.-max(tar,lawn)));
+        specularStrength*=.53*(1.-lawn);
+      `).replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.05,.69,.32)*pools.x+vec3(.71,.92,1.06)*pools.y);
+      `);
+    };
+    const plane=new T.Mesh(new T.PlaneGeometry(W,D),material);
+    plane.rotation.x=-Math.PI/2;plane.position.set(X+W*.5,.1,Z+D*.5);plane.receiveShadow=true;scene.add(plane);
+  }
+  tile(g,-220,-328,512,512);
+  tile(east,292,-260,320,384);
   const surround=new T.Mesh(new T.PlaneGeometry(2400,2400),new T.MeshLambertMaterial({color:'#8b9972'}));
   surround.rotation.x=-Math.PI/2;surround.receiveShadow=true;scene.add(surround);
-  return {shade,canvas:g.canvas};
+  return {shade,canvas:g.canvas,lights};
 }

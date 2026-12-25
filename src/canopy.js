@@ -44,6 +44,7 @@ export function canopy(scene,shade) {
   const wood=new T.MeshLambertMaterial({map:bark,vertexColors:true});
   const V=(x,y,z)=>new T.Vector3(x,y,z);
   const dummy=new T.Object3D();
+  const clusters=[];
   function grove(specs){
     const pos=[],normal=[],uv=[],color=[],idx=[],leaves=[];
     function taper(start,end,a,b,n,col){
@@ -109,6 +110,8 @@ export function canopy(scene,shade) {
     const tree=new T.Mesh(geo,wood);
     const fol=new T.InstancedMesh(new T.PlaneGeometry(),mat,leaves.length);
     leaves.forEach(([m,c],i)=>{fol.setMatrixAt(i,m);fol.setColorAt(i,c)});
+    geo.computeBoundingSphere();
+    clusters.push([tree,fol,geo.boundingSphere]);
     for(const mesh of [tree,fol]){mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh)}
   }
   const autumn=[0xffbe24,0xff9f18,0xffdc44,0xffd731,0xb5b22e,0xf2a616,0xe1c432];
@@ -123,5 +126,13 @@ export function canopy(scene,shade) {
   grove([[79,9.6,14.2,green],[157,11.8,13.4,green],[71.9,73,12.4,green],[66.5,127,10.8,green]]);
   grove([[3.6,-186,12.9,green],[22.9,-185,12.6,green],[-4.7,-176.5,13,green],[33,-168,14,green]]);
   grove([[-104,-17.32,12.9,green],[-104,2.12,14.5,green]]);
-  return t=>time.value=t;
+  return (t,p)=>{
+    time.value=t;
+    for(const [tree,fol,sphere] of clusters){
+      // Twigs occupy less than a pixel at the far end of the campus.
+      const distance=p.distanceTo(sphere.center)-sphere.radius;
+      tree.visible=fol.visible=distance<275+p.y;
+      tree.castShadow=fol.castShadow=distance<108||p.y>50;
+    }
+  };
 }

@@ -164,7 +164,7 @@ function cycleTrack(m, s) {
   m.setPosition(x + sign * 4 * sin(a), .1, -9 + sign * 4 * cos(a));
 }
 
-export function buildTraffic(scene) {
+export function buildTraffic(scene,obstacles=[]) {
   const group = new T.Group();
   group.name = 'Giao thông và bãi xe';
   scene.add(group);
@@ -252,6 +252,22 @@ export function buildTraffic(scene) {
     m.setPosition(-115.4 + slot * 1.178, .1, -32 - row * 12 + .26 * rand());
     park(m); panels(m, pick(paints));
     under(copy.makeTranslation(0, .017, 0).scale(size.set(.655, 1, 1.22)).premultiply(m));
+  }
+  // Reuse the scooter frame and paint geometry for the east lots. Separate
+  // batches keep the instancing bounds local when only one court is in view.
+  for(const [x,z,slots,heading] of [[299,-177,19,0],[333,-177,18,0],[461,-156,33,PI],
+    [302,26,34,PI],[303,33,29,0],[449,-49,11,PI],[479,-49,16,PI]]){
+    const wheel=batch(bike.frame,shell,slots,false), fairing=batch(bike.body,shell,slots,false);
+    const contact=batch(shade,shadow,slots,false);
+    for(let i=0;i<slots;i++){
+      if(rand()<.14)continue;
+      const u=x+i*1.095,v=z+.27*rand();
+      m.makeRotationY(heading+.09+rand()*.16);
+      m.setPosition(u,.1,v);
+      wheel(m);fairing(m,pick(paints));
+      contact(copy.makeTranslation(0,.017,0).scale(size.set(.67,1,1.24)).premultiply(m));
+      obstacles.push([u,v,.78,1.69]);
+    }
   }
   const max = fleet.length + 2;
   const lampPool = batch(halo(true), spill, max, true);

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {registerHooks} from 'node:module';
-import {Scene} from '../vendor/three.module.min.js';
+import {Scene,PerspectiveCamera} from '../vendor/three.module.min.js';
 
 registerHooks({resolve(specifier,ctx,next){
+  if(specifier==='three/addons/utils/BufferGeometryUtils.js')return {url:new URL('../vendor/BufferGeometryUtils.js',import.meta.url).href,shortCircuit:true};
   if(specifier==='three')return {url:new URL('../vendor/three.module.min.js',import.meta.url).href,shortCircuit:true};
   return next(specifier,ctx);
 }});
@@ -13,7 +14,7 @@ globalThis.document={createElement(type){
   assert.equal(type,'canvas');
   const element={};
   const gradient=()=>({addColorStop(){}});
-  const painter=new Proxy({canvas:element,createLinearGradient:gradient,createRadialGradient:gradient},{
+  const painter=new Proxy({canvas:element,createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:gradient,createRadialGradient:gradient},{
     get(self,k){return self[k]??(()=>{})}
   });
   element.getContext=()=>painter;
@@ -24,15 +25,23 @@ const {buildC7Interior}=await import('../src/c7-interior.js');
 const {buildC2Interior}=await import('../src/c2-interior.js');
 const {navigation}=await import('../src/navigation.js');
 const scene=new Scene();
-const rooms=[...buildLibraryInterior(scene),buildC7Interior(scene),buildC2Interior(scene)];
-const nav=navigation({rooms,treeTrunks:[]});
+const {buildDormBuildings}=await import('../src/dorm-buildings.js');
+const dorm=buildDormBuildings(scene);
+const rooms=[...dorm.rooms,...buildLibraryInterior(scene),buildC7Interior(scene),buildC2Interior(scene)];
+const {dormCampus}=await import('../src/dorm-campus.js');
+const {buildTraffic}=await import('../src/mobility.js');
+const trunks=[];
+const plant=(x,z)=>trunks.push([x,z]);
+const east=dormCampus(scene,()=>{},{tree:plant,palm:()=>{},coords:trunks});
+buildTraffic(scene,east.obstacles);
+const nav=navigation({rooms,treeTrunks:trunks,obstacles:dorm.obstacles.concat(east.obstacles)});
 function line(...path){
   let prev;
   for(let i=1;i<path.length;i++){
     const [x,z]=path[i-1], dx=path[i][0]-x,dz=path[i][1]-z,n=Math.ceil(Math.hypot(dx,dz)/.045);
     for(let j=0;j<=n;j++){
       const u=x+dx*j/n,v=z+dz*j/n;
-      const h=nav.sample(u,v);
+      const h=nav.sample(u,v,false,prev);
       assert.notEqual(h,false,'blocked at '+u+', '+v);
       if(prev!=null)assert.ok(Math.abs(h-prev)<.275,'step at '+u+', '+v);
       prev=h;
@@ -43,7 +52,7 @@ test('Các điểm mở phòng có sàn, hướng nhìn và tên đúng',()=>{
   for(const {spot,id} of nav.landmarks){
     const [x,z,a,b]=spot;
     assert.ok(Number.isFinite(nav.sample(x,z,id==='reading')),id);
-    assert.equal(nav.location(x,z,id==='reading')?.id,id);
+    assert.equal(nav.location(x,z,id==='reading')?.id,id==='stair'?'b10':id);
     assert.ok(Math.hypot(x-a,z-b)>1);
   }
 });
@@ -58,7 +67,7 @@ test('Hai cánh cửa thư viện, thang máy và ghế phòng đọc',()=>{
   for(const x of [114.95,121.05])line([x,30.65],[x,47]);
   for(const high of [false,true]){
     const [x,z]=nav.byId.lobby.lift;
-    assert.equal(nav.interaction(x,z,high).destination,high?'lobby':'reading');
+    assert.ok(nav.interaction(x,z,high).activate);
     assert.ok(Number.isFinite(nav.sample(x,z,high)));
   }
   assert.equal(nav.sample(118,59,true),false);
@@ -86,4 +95,88 @@ test('Thang máy có đường đi bộ từ sảnh và từ phòng đọc',()=>
     }
     assert.ok(ok,id);
   }
+});
+
+test('Gọi thang, qua cửa, lên tầng 4, xuống tầng 1, chặn lối khi di chuyển',()=>{
+  const lift=nav.byId.lobby.elevator, cam=new PerspectiveCamera();
+  const z=69.6;
+  let t=0;
+  function tick(n){
+    for(let i=0;i<n;i++){t+=.05;lift.update(t,cam)}
+  }
+  cam.position.set(106.7,nav.sample(106.7,z)+1.62,z);
+  assert.equal(nav.sample(104.2,z),false);
+  tick(1);nav.interaction(106.7,z).activate();tick(26);
+  for(const high of [false,true]){
+    for(let i=0;i<=68;i++)assert.ok(Number.isFinite(nav.sample(106.4-i*.05,z,high)),[106.4-i*.05,high,lift.status(106.4,z,high)].join(' '));
+    cam.position.set(103,nav.sample(103,z,high)+1.62,z);
+    nav.interaction(103,z,high).activate();
+    const start=cam.position.y;
+    tick(70);
+    assert.equal(nav.sample(104.2,z,high),false);
+    assert.ok(Math.abs(cam.position.y-start)>2);
+    assert.equal(nav.interaction(103,z,high),null);
+    tick(105);
+    const ride=lift.rider(103,z);
+    assert.equal(ride.upper,!high);
+    assert.ok(Math.abs(ride.y+1.62-cam.position.y)<1e-6);
+    for(let i=0;i<=68;i++)assert.ok(Number.isFinite(nav.sample(103+i*.05,z,!high)));
+  }
+  cam.position.set(106.7,3.18,z);
+  assert.equal(lift.rider(cam.position.x,z),null);
+  // Leave the cabin downstairs, call it from the reading floor, and stand
+  // in the doorway while the doors are open. The interlock must hold.
+  cam.position.set(105.7,nav.sample(105.7,z,true)+1.62,z);
+  nav.interaction(105.7,z,true).activate();
+  tick(86);
+  assert.equal(nav.sample(104.2,z,true),false);
+  tick(85);
+  cam.position.x=104.2;
+  tick(150);
+  assert.ok(Number.isFinite(nav.sample(104.2,z,true)));
+  assert.equal(nav.sample(104.2,z,false),false);
+  cam.position.x=110;
+  tick(135);
+  assert.equal(nav.sample(104.2,z,true),false);
+});
+test('KTX · vào cả 26 phòng, quay lại hành lang, đi đủ hai vế thang theo hai chiều',()=>{
+  let total=0;
+  for(const room of dorm.rooms){
+    const [X,Z0]=room.entry,Z=Z0+5;
+    const offset=room.spawn[0]-X;
+    const points=[[X,Z-6],[X,Z+1.48]];
+    const flights=[];
+    for(let i=0;i<room.floors;i++){
+      const y=room.baseY+i*room.storyHeight;
+      for(const side of [-1,1]){
+        const u=X+offset*side;
+        assert.match(nav.location(u,Z+3.53,false,y).title,new RegExp(String((i+1)*100+(side<0?4:5))));
+        points.push([u,Z+1.48],[u,Z+3.53],[u,Z+1.48]);total++;
+      }
+      assert.equal(nav.sample(X+3,Z+3.35,false,y),false);
+      if(i<room.floors-1){
+        const flight=[[X-.95,Z+1.48],[X-.95,Z+7.13],[X+.95,Z+7.13],[X+.95,Z+1.48]];
+        points.push(...flight);flights.push(...flight);
+      }
+    }
+    line(...points,...flights.reverse(),[X,Z+1.48],[X,Z-6]);
+    for(const seat of room.seats)assert.equal(nav.interaction(seat.x,seat.z,false,seat.y)?.seat?.y,seat.y);
+  }
+  assert.equal(total,26);
+});
+
+test('Qua Trần Đại Nghĩa, vào cổng và đi tới ba cửa ký túc xá',()=>{
+  line([263,-3.7],[296.4,-3.4],[364.5,-2.6],[368.5,-148.4],[369.1,-173],[326,-173],[326,-167]);
+  line([368.5,-148.4],[404,-147.8],[404,-118]);
+  line([365,-2.6],[398,-1],[412,3],[434.5,-55.3],[468,-55.1],[468,-38]);
+  assert.equal(nav.sample(405,-157),false);
+  assert.equal(nav.sample(404,-140),.1);
+  assert.equal(nav.sample(367,-60),.1);
+});
+test('Tất cả mô hình có tọa độ và ma trận hữu hạn',()=>{
+  scene.updateMatrixWorld(true);
+  scene.traverse(node=>{
+    assert.ok(node.matrixWorld.elements.every(Number.isFinite),node.name);
+    if(node.isInstancedMesh)assert.ok(node.instanceMatrix.array.every(Number.isFinite),node.name);
+  });
 });

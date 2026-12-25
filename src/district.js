@@ -237,18 +237,22 @@ export function district(B,scene){
   }
   for(let z=-276;z<175;z+=7.8){
     city(-196,z,21,7.21+rnd()*.44,10+Math.floor(rnd()*5)*3.55,pi/2);
-    city(320,z,20,7.17+rnd()*.53,10+Math.floor(rnd()*6)*3.55,-pi/2);
+    city(566,z,20,7.17+rnd()*.53,10+Math.floor(rnd()*6)*3.55,-pi/2);
   }
   for(let z=-274;z<165;z+=13.4){
-    for(const x of [-245,-221,345,369])city(x,z,20,11+rnd()*1.9,9+rnd()*22);
+    for(const x of [-245,-221,590,614])city(x,z,20,11+rnd()*1.9,9+rnd()*22);
   }
   for(let x=-250;x<376;x+=11.4){
     for(const z of [-378,-356,192,217,240])city(x,z,9+rnd()*1.77,18,7+rnd()*19);
   }
   for(let z=-272;z<-206;z+=17)for(let x=150;x<281;x+=8.8)city(x,z,8.19,14,10+rnd()*14);
+  for(let x=299;x<546;x+=9.2){
+    if(x<435||x>470)city(x,-216,8.8,18,9+rnd()*15,0);
+    city(x,115,8.8,17,9+rnd()*17,pi);
+  }
   // More distant skyline. Stagger towers within disjoint lots.
   for(let z=-520;z<526;z+=44)for(let x=-507;x<630;x+=49){
-    if(x>-284&&x<399&&z>-410&&z<280)continue;
+    if(x>-284&&x<646&&z>-410&&z<280)continue;
     if(rnd()<.155)continue;
     city(x+rnd()*6,z+rnd()*5,24+rnd()*15,21+rnd()*14,13+rnd()**2*68);
   }

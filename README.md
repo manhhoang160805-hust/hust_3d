@@ -1,14 +1,34 @@
 # Bách khoa Hà Nội trong không gian 3D
 
-Từ sân C1, bước lên bậc đá, đi xuyên sảnh rồi ra vườn hoa. Có thể dừng ở từng điểm, đi bộ dưới tán cây hoặc nhìn toàn khu giảng đường C và D từ trên cao.
+Từ sân C1, bước lên bậc đá, đi xuyên sảnh rồi ra vườn hoa. Có thể dừng ở từng điểm, đi bộ dưới tán cây đến sân bóng ký túc xá, lên phòng ở B10 hoặc đi thang máy thư viện.
 
 ![Quảng trường C1 trong cảnh 3D](preview.jpg)
 
-**[Tải dự án dạng ZIP](https://github.com/manhhoang160805-hust/hust_3d/archive/refs/heads/main.zip)**, giải nén rồi mở `index.html` bằng Chrome hoặc Edge có WebGL 2. Cũng có thể vào [index.html](index.html), chọn **Download raw file** trên GitHub và mở riêng tệp đó. Mã, Three.js, chất liệu và bản đồ đều nằm trong tệp. Ứng dụng chạy ngoại tuyến. Lần mở đầu tiên có thể mất vài giây để dựng hình và biên dịch shader.
+**[Tải dự án dạng ZIP](https://github.com/manhhoang160805-hust/hust_3d/archive/refs/heads/main.zip)**, giải nén rồi mở `index.html` bằng Chrome hoặc Edge có WebGL 2. Cũng có thể vào [index.html](index.html), chọn **Download raw file** trên GitHub và mở riêng tệp đó. Mã, Three.js, chất liệu và bản đồ đều nằm trong tệp. Ứng dụng chạy ngoại tuyến. Lần mở đầu tiên có thể mất vài chục giây để dựng hình và biên dịch shader.
+
+## Khu ký túc xá
+
+Nhấn **8** để xem khu nội trú từ trên cao. Chọn **Đi bộ** để bắt đầu trước cửa B10. Mở bản đồ bằng **M** để đến sân bóng hoặc một trong ba nhà ở. Mô hình có 11 khối ký túc xá theo nhãn trên bản đồ, trong đó có 26 phòng vào được ở B6, B9 và B10.
+
+| [Khu nội trú nhìn từ trên cao · 8](gallery/ktx.jpg) | [Sân bóng đá và đường đi bộ · M](gallery/san-bong.jpg) |
+| --- | --- |
+| ![Hai sân bóng phía nam B9](gallery/ktx.jpg) | ![Đường đi dọc sân cỏ nhân tạo](gallery/san-bong.jpg) |
+| [B10 · 12 chỗ · K](gallery/rooms/b10.jpg) | [B9 · 8 chỗ · O](gallery/rooms/b9.jpg) |
+| ![Giường tầng, quạt trần và bàn học ở B10](gallery/rooms/b10.jpg) | ![Phòng 105 tại B9](gallery/rooms/b9.jpg) |
+| [B6 · 8 chỗ · Y](gallery/rooms/b6.jpg) | [B9 buổi tối](gallery/rooms/b9-toi.jpg) |
+| ![Phòng ở B6](gallery/rooms/b6.jpg) | ![Ánh sáng ở phòng B9 buổi tối](gallery/rooms/b9-toi.jpg) |
+| [Thang bộ B10 · U](gallery/rooms/thang-bo.jpg) | [Thang máy thư viện · V](gallery/rooms/lift.jpg) |
+| ![Hai vế cầu thang B10](gallery/rooms/thang-bo.jpg) | ![Cửa mở ở tầng 1 thư viện](gallery/rooms/lift.jpg) |
+
+- **Tự đi lên tầng** bằng phím **U** rồi tiến thẳng đến chiếu nghỉ. Rẽ sang vế bên cạnh, quay lại và đi tiếp lên hành lang. Mỗi tầng mở hai cửa có biển xanh đuôi **04** và **05**. B6 và B9 có bốn tầng, B10 có năm tầng.
+- **Đi nhanh** bằng **N** rồi chọn số tầng trên sơ đồ để đến hành lang. Đến gần ghế trống cạnh bàn học và nhấn **E** để ngồi. Ấn lại để đứng dậy.
+- **Đi thang máy thư viện** bằng phím **V**. Nhấn **E** để gọi, chờ cửa mở, giữ **W** để bước vào rồi nhấn **E** chọn tầng còn lại. Đợi bảng điện tử báo đến tầng và lùi ra bằng **S**. Trên điện thoại dùng nút tương tác và cụm mũi tên. Cabin mô phỏng chỉ dừng ở tầng 1 và 4. Ký túc xá dùng cầu thang bộ.
+
+[Cảnh sân bóng lúc lên đèn](gallery/ktx-toi.jpg) dùng ánh sáng được mô phỏng theo khung giờ. Đèn sân thể thao tắt dần quanh 22 giờ trong ứng dụng. Giờ này là lựa chọn minh họa.
 
 ## Bên trong các tòa nhà
 
-Nhấn **I** hoặc chọn **Trong nhà** để mở danh sách phòng. Chọn một trong bốn cửa chính ở đầu bảng để tự đi từ bên ngoài. Muốn xem ngay nội thất, chọn ảnh phòng hoặc dùng phím tắt bên dưới. Có thể chỉnh tầm mắt đứng từ 1,40 m đến 1,90 m và bật **Giữ máy ổn định**.
+Nhấn **I** hoặc chọn **Trong nhà** để mở danh sách phòng. Chọn một trong bảy cửa chính ở đầu bảng để tự đi từ bên ngoài. Muốn xem ngay nội thất, chọn ảnh phòng hoặc dùng phím tắt bên dưới. Có thể chỉnh tầm mắt đứng từ 1,40 m đến 1,90 m và bật **Giữ máy ổn định**.
 
 | [Giảng đường C7.109 · G](gallery/rooms/c7.jpg) | [Hành lang C7 và hai sân trời · J](gallery/rooms/hanh-lang.jpg) |
 | --- | --- |
@@ -20,9 +40,9 @@ Nhấn **I** hoặc chọn **Trong nhà** để mở danh sách phòng. Chọn m
 | [Sảnh C1 · C](gallery/rooms/c1.jpg) | [Tầm mắt khi ngồi · E](gallery/rooms/ngoi.jpg) |
 | ![Cửa ra vườn hoa](gallery/rooms/c1.jpg) | ![Học từ hàng ghế sau](gallery/rooms/ngoi.jpg) |
 
-- Nhấn **N** để bật sơ đồ đang đứng trong C2, C7 hoặc thư viện. Mũi tên đỏ chỉ hướng nhìn. Sơ đồ cho biết phạm vi có thể đi trong mô hình.
+- Nhấn **N** để bật sơ đồ đang đứng trong C2, C7, thư viện hoặc ký túc xá. Mũi tên đỏ chỉ hướng nhìn. Sơ đồ cho biết phạm vi có thể đi trong mô hình.
 - Nhấn **G** rồi **E** để ngồi thử. Nhấn **E** lần nữa để đứng dậy. Ở hội trường và phòng đọc, tiến sát ghế trống cạnh lối đi để hiện nút ngồi.
-- Từ sảnh thư viện, đi theo bảng **Thang máy** đến góc phía sau bên phải khi nhìn vào từ cửa chính. Nhấn **E** cạnh thang để chuyển tầng. Có thể dùng **P** để đến thẳng phòng đọc.
+- Từ sảnh thư viện, đi theo bảng **Thang máy** đến góc phía sau bên phải khi nhìn vào từ cửa chính. Dùng thang như hướng dẫn ở trên. Có thể dùng **P** để đến thẳng phòng đọc.
 - Từ cửa C7, đi hết hành lang qua hai sân trời rồi rẽ phải vào phòng 109. Tại C2, đi qua sảnh vào hàng ghế giữa, men lối đi cạnh hàng ghế để đến hai cầu thang lên sân khấu.
 
 ## Tham quan sân trường
@@ -42,8 +62,8 @@ Chọn **Tham quan** ngay khi mở để đi qua sảnh. Muốn xem nắng xiên
 | Điều khiển | Tác dụng |
 | --- | --- |
 | Kéo chuột trái, cuộn, kéo chuột phải | Xoay quanh điểm nhìn, thu phóng, di chuyển ngang |
-| Phím 1–7 hoặc nút Địa điểm | C1, Thư viện Tạ Quang Bửu, Hồ Tiền, cổng Parabol, vườn hoa, C7, toàn cảnh |
-| Tham quan | Từ điểm số 1, đi xuyên nhà C1 rồi lần lượt tới sáu điểm còn lại. Nhấn Dừng lại để tự điều khiển |
+| Phím 1–8 hoặc nút Địa điểm | C1, Thư viện Tạ Quang Bửu, Hồ Tiền, cổng Parabol, vườn hoa, C7, toàn cảnh, khu ký túc xá |
+| Tham quan | Từ điểm số 1, đi xuyên nhà C1 rồi lần lượt tới bảy điểm còn lại. Nhấn Dừng lại để tự điều khiển |
 | Đi bộ | Bắt đầu ở lối đi gần điểm đã chọn. Kéo để nhìn quanh, dùng WASD, phím mũi tên hoặc cụm nút trên màn hình để đi. Giữ Shift để đi nhanh. Nhấn Esc để thoát |
 | C | Vào sảnh C1 ở tầm mắt người đi bộ. Dùng W để đi về phía vườn hoa |
 | Đồng hồ | Đặt giờ bất kỳ, chuyển nhanh giữa sáng, trưa, chiều và tối hoặc tua liên tục. Chọn Giờ Hà Nội để đồng bộ lại |
@@ -51,12 +71,12 @@ Chọn **Tham quan** ngay khi mở để đi qua sảnh. Muốn xem nắng xiên
 
 ## Mức độ tái hiện
 
-Mô hình tập trung vào khu giảng đường C và D ở cơ sở Hà Nội, từ cổng Parabol và quảng trường C1 đến thư viện và Hồ Tiền. Các khu dân cư, khối nhà ngoài rìa và đường phố xung quanh chỉ là bối cảnh minh họa. Phạm vi nội thất gồm các không gian trong bảng trên. Nhiều cửa phòng phụ chỉ có mặt ngoài. Ký túc xá, sân vận động và các tầng còn lại chưa được dựng chi tiết. Thang máy chuyển giữa hai điểm trong mô hình, chưa có cabin di chuyển.
+Mô hình tập trung vào khu giảng đường C, D và khu ký túc xá ở cơ sở Hà Nội, từ cổng Parabol và quảng trường C1 đến thư viện và Hồ Tiền. Các khu dân cư, khối nhà ngoài rìa và đường phố xung quanh chỉ là bối cảnh minh họa. Phạm vi nội thất gồm các không gian trong bảng trên. Nhiều cửa phòng phụ chỉ có mặt ngoài. Các phòng ký túc xá dùng kích thước tham khảo từ [HUST](https://ts.hust.edu.vn/tin-tuc/10-ly-do-chon-dai-hoc-bach-khoa-ha-noi). Số phòng, vị trí cầu thang, vật dụng và cách sắp xếp đều được ước dựng. Tám khối nội trú còn lại chỉ có ngoại thất.
 
 - Mặt bằng dùng tọa độ từ OpenStreetMap. C1, C2, C7, C9, thư viện, cổng và đài phun nước có mô hình riêng. 38 khối phụ được dựng theo đường bao trên bản đồ và số tầng khi có dữ liệu. Cổng Parabol được đặt lùi khoảng 20 m theo [thông báo của trường](https://hust.edu.vn/vi/news/hoat-dong-chung/cong-parabol-chinh-thuc-duoc-di-doi-vao-vi-tri-moi-tiep-noi-gia-tri-bieu-tuong-bach-khoa-ha-noi-656134.html). Tỷ lệ mặt đứng, vị trí cây, vật liệu và một số đường đi được ước lượng theo ảnh. Không dùng mô hình cho đo đạc hoặc dẫn đường.
 - Giờ mặc định lấy từ đồng hồ thiết bị theo UTC+7. Hướng nắng được tính gần đúng theo ngày trong năm và vị trí Hà Nội. Bóng đổ, đèn, cửa sổ, đồng hồ thư viện, cờ, cây, gợn sóng, đài phun nước và mật độ người thay đổi theo thời gian.
 - Sinh viên và người đi đường là nhân vật 3D có chuyển động khớp. Hoạt động, giao thông và bầu trời được mô phỏng cục bộ. Chương trình không sử dụng camera trường, dữ liệu thời tiết trực tiếp hoặc vị trí cá nhân.
-- Chế độ đi bộ tính cao độ bậc thang, vị trí ghế, bàn, tường, trụ và vùng có thể đi. Tầm mắt mặc định là 1,62 m khi đứng, khoảng 1,18 m khi ngồi. Nhân vật trong lớp và phòng đọc có động tác tại chỗ và không đổi lịch theo đồng hồ. Một số vật thể nhỏ và người đi đường có thể đi xuyên qua nhau. Nhấn R nếu camera tự do bị vướng tán cây hoặc tường.
+- Chế độ đi bộ tính cao độ bậc thang, vị trí ghế, bàn, tường, trụ và vùng có thể đi. Tầm mắt mặc định là 1,62 m khi đứng, khoảng 1,18 m khi ngồi. Nhân vật trong lớp, phòng ở và phòng đọc có động tác tại chỗ và không đổi lịch theo đồng hồ. Một số vật thể nhỏ và người đi đường có thể đi xuyên qua nhau. Nhấn R nếu camera tự do bị vướng tán cây hoặc tường.
 
 Độ phân giải kết xuất tự hạ nếu tốc độ vẽ thấp kéo dài và tăng dần khi máy có thể vẽ nhanh trở lại. Trình duyệt điện thoại nhỏ dùng bộ đệm không khử răng cưa đa mẫu để giảm tải bộ nhớ đồ họa.
 
@@ -75,6 +95,8 @@ Dùng Node.js 24 để chạy `npm test` hoặc `node --test tests/campus.test.m
 | `src/lens.js`, `reflections.js` | Xử lý ánh sáng, bóng tiếp xúc, phản chiếu ở sảnh C1 và đài phun nước |
 | `src/levels.js` | Cao độ cầu thang và nền sảnh dùng chung cho người đi bộ và camera |
 | `src/c7-interior.js`, `c2-interior.js`, `library-interior.js` | Kết cấu, vật liệu, đồ đạc, chỗ ngồi và vùng di chuyển trong nhà |
+| `src/dorm-data.js`, `dorm-ground.js`, `dorm-campus.js`, `dorm-amenities.js` | Đường đi, sân thể thao, cây, nhà xe và công trình phụ phía đông |
+| `src/dorm-buildings.js`, `dorm-furniture.js`, `lift.js` | Khối nhà ở, phòng, đồ dùng, cầu thang bộ và cabin thư viện |
 | `src/navigation.js`, `floorplan.js` | Chọn sàn, kiểm tra lối đi, tương tác và vẽ sơ đồ tại chỗ |
 | `src/people.js`, `mobility.js` | Nhân vật, dáng đi, trang phục, xe máy và ô tô |
 | `src/app.js`, `ui.js`, `shell.html`, `style.css` | Camera, bản đồ, đồng hồ và giao diện |

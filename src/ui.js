@@ -1,3 +1,4 @@
+import {dorms,eastRoads,eastBuildings,courts} from './dorm-data.js';
 import {blocks,lake,grass,roads} from './map-data.js';
 import {canvas} from './kit.js';
 import {places} from './world.js';
@@ -27,10 +28,10 @@ export function icon(k){
 export function button(id,k,label){$(id).innerHTML='<i>'+icon(k)+'</i>'+label}
 document.querySelectorAll('[data-i]').forEach(n=>n.innerHTML=icon(n.dataset.i));
 
-export function maps(visit){
-  const c=canvas(960),mini=$('smallMap').getContext('2d'),big=$('bigMap').getContext('2d');
-  const toMap=(x,z)=>[(x+188)*2,(z+316)*2];
-  c.scale(2,2);c.translate(188,316);c.fillStyle='#223742';c.fillRect(-188,-316,480,480);
+export function maps(visit,go){
+  const c=canvas(1440,960),mini=$('smallMap').getContext('2d'),big=$('bigMap').getContext('2d');
+  const toMap=(x,z)=>[(x+184)*2,(z+316)*2];
+  c.scale(2,2);c.translate(184,316);c.fillStyle='#223742';c.fillRect(-184,-316,720,480);
   function draw(points,color,width=0){
     c.beginPath();points.forEach(([x,z],i)=>i?c.lineTo(x,z):c.moveTo(x,z));
     if(width){c.lineWidth=width;c.strokeStyle=color;c.stroke()}else{c.fillStyle=color;c.fill()}
@@ -38,6 +39,11 @@ export function maps(visit){
   for(const p of grass)draw(p,'#34544d');
   for(const p of roads)draw(p,'#4a626b',4.1);
   for(const [,, , , , ,p] of blocks)draw(p,'#92a8ad');
+  for(const [width,p] of eastRoads)draw(p,'#4a626b',width);
+  for(const [,p] of courts)draw(p,'#36705a');
+  for(const [,p] of eastBuildings)draw(p,'#698690');
+  for(const [name,,,,,,p] of dorms)draw(p,['B6','B9','B10'].includes(name)?'#ffd399':'#9eb7c0');
+  draw([[275.6,-300],[275.6,170]],'#526a73',16);
   draw(lake,'#408eac');
   draw([[-166,170],[-166,-300],[292,-300]],'#526a73',19);
   draw([[-166,170],[-166,-300],[292,-300]],'#233745',1);
@@ -46,14 +52,22 @@ export function maps(visit){
   c.save();c.translate(-166,-155);c.rotate(-Math.PI/2);c.fillText('G I Ả I    P H Ó N G',0,0);c.restore();
   c.font='bold 9px Segoe UI';c.fillStyle='#253541';
   for(const [name,x,z,w,d] of blocks)if(name&&name.length<5&&w>20&&d>10)c.fillText(name,x,z);
+  for(const [name,x,z] of dorms)c.fillText(name,x,z);
+  c.save();c.translate(275,-81);c.rotate(-Math.PI/2);c.fillStyle='#e1ebe6';c.fillText('TRẦN ĐẠI NGHĨA',0,0);c.restore();
   c.fillText('C1',11,-223);c.fillText('TV',118,63);
   c.fillStyle='white';c.fillText('B',260,-266);draw([[260,-257],[253,-239],[260,-244],[267,-239]],'#fff');
   const pins=places.map((p,i)=>{
     const [x,y]=toMap(...p[5]),b=document.createElement('button');
-    b.className='mapPin';b.style.left=x/9.6+'%';b.style.top=y/9.6+'%';
+    b.className='mapPin';b.dataset.num=i+1;b.style.left=x/14.4+'%';b.style.top=y/9.6+'%';
     b.textContent=p[1];b.title=p[0];b.onclick=()=>{$('mapbox').close();visit(i)};
     $('mapWrap').append(b);return b;
   });
+  for(const id of ['b6','b9','b10','sport']){
+    const b=document.createElement('button');
+    b.textContent=id==='sport'?'Sân bóng':'Vào '+id.toUpperCase();
+    b.onclick=()=>{$('mapbox').close();go(id)};
+    $('mapRooms').append(b);
+  }
   let last='';
   return (cam,i,walk)=>{
     const x=cam.position.x,z=cam.position.z;
@@ -63,7 +77,7 @@ export function maps(visit){
     const [px,pz]=toMap(...(walk?[x,z]:places[i][5]));
     big.drawImage(c.canvas,0,0);
     pins.forEach((n,j)=>n.classList.toggle('active',i===j));
-    const cx=Math.min(688,Math.max(272,px)),cy=Math.min(785,Math.max(176,pz));
+    const cx=Math.min(1168,Math.max(272,px)),cy=Math.min(785,Math.max(176,pz));
     mini.drawImage(c.canvas,cx-272,cy-176,544,352,0,0,480,312);
     mini.save();mini.translate((px-cx)*480/544+240,(pz-cy)*312/352+156);mini.rotate(angle);
     drawMarker(mini);mini.restore();

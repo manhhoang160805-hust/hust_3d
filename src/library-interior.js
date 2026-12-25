@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {batch,canvas,texture} from './kit.js';
+import {buildLibraryLift} from './lift.js';
 
 // Tạ Quang Bửu, service plan (2022). North is the main entrance. Dimensions
 // are reconstructed from the photographs and the outside structural grid.
@@ -20,7 +21,7 @@ export function buildLibraryInterior(scene){
   const box=(x,y,z,w,h,d,c,angle=0,m='inside')=>raw(x,y,z,w,h,d,c,angle,m);
   const tube=(x,y,z,d,h,c,m='inside')=>round(x,y,z,d,h,c,m);
   const darkness={value:0};
-  const fixed=[], upstairs=[], downstairs=[], readers=[], visitors=[],seats=[];
+  const upstairs=[], downstairs=[], readers=[], visitors=[],seats=[],lobbySeats=[];
   const block=(list,x,z,w,d)=>list.push([x,z,w*.5+.23,d*.5+.23]);
   const blocked=(list,x,z)=>list.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d);
   function lit(color=0xffffff,map=null,factor=.58,polished=false){
@@ -179,23 +180,7 @@ export function buildLibraryInterior(scene){
     if(list)block(list,x,z,r*2,r*2);
   }
   const story=[Y1,5.386,9.218,Y4,16.882];
-  const liftFace=104.29;
-  function elevator(y,floor){
-    const x=liftFace,z=lift[1];
-    box(x-1.45,y+1.86,z,2.9,3.72,4.25,0xb69b7b,0,'wood');
-    box(x+.03,y+1.23,z,.15,2.46,1.96,ink);
-    for(const s of [-1,1]){
-      box(x+.12,y+1.12,z+s*.414,.052,2.24,.813,s===1?0xa6acab:0xbac2c2,0,'metal');
-      box(x+.137,y+1.18,z+s*.912,.16,2.36,.163,steel,0,'metal');
-      box(x+.164,y+.084,z+s*.411,.21,.044,.817,ink);
-    }
-    box(x+.125,y+2.34,z,.138,.18,1.96,steel,0,'metal');
-    box(x+.156,y+1.12,z+1.27,.13,.43,.152,steel,0,'metal');
-    box(x+.224,y+1.14,z+1.27,.02,.071,.07,0xffc383,0,'lightPanel');
-    label('THANG MÁY',x+.19,y+2.94,z,2.15,.39,PI/2);
-    label(floor===1?'▲   1':'▼   4',x+.189,y+2.563,z,.54,.185,PI/2,'#202427','#ffad64');
-  }
-  block(fixed,103.06,69.6,3.35,4.25);
+  const elevator=buildLibraryLift(root,story);
 
   // The four stacked galleries follow a rounded opening. A continuous dark
   // timber rail and recessed cream panels run around both curved ends.
@@ -212,6 +197,9 @@ export function buildLibraryInterior(scene){
   const slab=new T.Shape([new T.Vector2(101.45,-44.68),new T.Vector2(134.55,-44.68),
     new T.Vector2(134.55,-73.1),new T.Vector2(101.45,-73.1)]);
   slab.holes.push(new T.Path(contour.map(([x,z])=>new T.Vector2(x,-z))));
+  // The lift travels through actual openings, including the mezzanines.
+  slab.holes.push(new T.Path([[101.83,67.89],[104.16,67.89],[104.16,71.31],[101.83,71.31]]
+    .map(([x,z])=>new T.Vector2(x,-z))));
   const slabGeo=new T.ExtrudeGeometry(slab,{depth:.235,bevelEnabled:false}).rotateX(-PI/2);
   const galleryTile=canvas(512);
   galleryTile.fillStyle='#b4ab9d';galleryTile.fillRect(0,0,512,512);
@@ -253,7 +241,6 @@ export function buildLibraryInterior(scene){
       }
     }
     const crowd=level===0?downstairs:level===3?upstairs:null;
-    if(level===0||level===3)elevator(y,level+1);
     for(const s of [-1,1]){
       const x=CX+s*16.53;
       box(x,y+fh/2,58.81,.21,fh,28.35,cream);
@@ -310,7 +297,9 @@ export function buildLibraryInterior(scene){
       box(x+1.43*s,2.86,43.856,.031,.712,.045,steel,0,'metal');
     }
     label('LỐI RA',x,4.51,44.91,1.04,.255,0,'#20744a');
+    label('LỐI VÀO',x,4.51,44.801,1.04,.255,PI,'#1a4465');
     box(x,4.51,44.85,1.12,.31,.085,ink);
+    for(const side of [-1,1])tube(x+.396*side,4.89,44.85,.014,.54,steel);
   }
   function doors(x,z,y,a,text){
     const n=Math.sin(a),m=Math.cos(a);
@@ -331,7 +320,19 @@ export function buildLibraryInterior(scene){
   for(const x of [117.12,118.88])tube(x,4.88,47.991,.025,.61,steel);
   label('THANG MÁY   →',109.58,4.312,64.86,2.53,.383,PI);
   box(109.58,4.312,64.914,2.58,.453,.094,deep);
+  label('LỐI RA   ↑',109.58,4.312,64.968,2.53,.383,0,'#23704f');
   for(const x of [108.7,110.46])tube(x,4.858,64.914,.026,.64,steel);
+  // Level-four wayfinding is visible to people leaving either the lift or
+  // the reading room, even when the map overlay is closed.
+  box(108.12,Y4+2.772,69.598,.062,.382,2.41,deep);
+  for(const z of [68.86,70.34])tube(108.12,Y4+3.255,z,.019,.646,steel);
+  label('PHÒNG 411   ↗',108.083,Y4+2.772,69.598,2.35,.346,-PI/2);
+  label('THANG MÁY   ↑',108.157,Y4+2.772,69.598,2.35,.346,PI/2);
+  for(const x of [111.62,124.38]){
+    label('←   THANG MÁY',x,Y4+2.775,70.224,2.2,.34);
+    box(x,Y4+2.775,70.18,2.27,.39,.07,deep);
+    for(const side of [-1,1])tube(x+.86*side,Y4+3.25,70.18,.016,.63,steel);
+  }
 
   const covers=[0x427a92,0xc6884a,0xae4c39,0x586a88,0x303847,0x6b8067,
     0xd7bf85,0xeee0c8,0x673735,0x7b7b73,0x386d71,0x993e21,0x322d3b,0xf4ebd2];
@@ -351,6 +352,24 @@ export function buildLibraryInterior(scene){
       box(x+s*.19,y+.152,z,.029,.039,.373,ink);
     }
   }
+  const catalogue=canvas(640,360);
+  catalogue.fillStyle='#e8edef';catalogue.fillRect(0,0,640,360);
+  catalogue.fillStyle='#16354d';catalogue.fillRect(0,0,640,73);
+  catalogue.fillStyle='#ffffff';catalogue.font='bold 23px Arial';
+  catalogue.fillText('THƯ VIỆN TẠ QUANG BỬU',28,45);
+  catalogue.fillStyle='#a32b37';catalogue.fillRect(461,96,147,36);
+  catalogue.fillStyle='#fff';catalogue.fillRect(28,96,425,36);
+  catalogue.font='bold 17px Arial';catalogue.fillText('TRA CỨU',502,121);
+  catalogue.fillStyle='#435d72';catalogue.font='18px Arial';
+  catalogue.fillText('Tìm theo nhan đề hoặc tác giả',39,121);
+  for(const [i,title] of ['Giải tích','Vật lý đại cương','Đại số tuyến tính'].entries()){
+    const y=153+i*65;
+    catalogue.fillStyle=['#7b3c34','#4f7172','#ba8843'][i];catalogue.fillRect(29,y,34,49);
+    catalogue.fillStyle='#314c66';catalogue.fillText(title,79,y+19);
+    catalogue.fillStyle='#8d9ca2';catalogue.fillRect(79,y+33,260-i*14,5);
+    catalogue.fillStyle='#458763';catalogue.fillRect(533,y+9,72,16);
+  }
+  addMat('catalogue',new T.MeshBasicMaterial({map:texture(catalogue)}));
   function counter(x,y,z,list){
     box(x,y+.483,z,4.05,.968,.89,0x955f3b,0,'wood');
     box(x,y+.98,z,4.24,.091,.973,0xa97245,0,'wood');
@@ -360,8 +379,14 @@ export function buildLibraryInterior(scene){
       const px=x+s*1.056;
       box(px,y+1.16,z,.08,.279,.12,ink);
       box(px,y+1.34,z,.535,.329,.066,ink);
-      box(px,y+1.34,z+.036,.49,.277,.016,0x487d98);
+      put('plane',px,y+1.34,z+.036,.49,.277,1,0xffffff,0,'catalogue');
       box(px,y+1.041,z+.256,.396,.028,.149,ink);
+      for(let row=0;row<4;row++){
+        box(px,y+1.056,z+.197+row*.033,.366,.006,.022,0x515962);
+      }
+      for(let i=0;i<5;i++)box(px-.15+i*.075,y+1.059,z+.246,.006,.005,.13,ink);
+      box(px,y+1.349,z-.034,.136,.035,.004,steel);
+      box(px,y+1.038,z-.043,.269,.023,.166,ink);
       book(px+.43,y+1.03,z,.112);
     }
     block(list,x,z,4.27,1.04);
@@ -408,6 +433,25 @@ export function buildLibraryInterior(scene){
 
   // Book exhibition around the star inlay, with timber slats, reading
   // benches and the small round stools seen in photographs of the hall.
+  const newTitles=['GIẢI TÍCH','VẬT LÝ','ĐẠI SỐ','HÓA HỌC','XÁC SUẤT','CƠ HỌC','ĐIỆN TỬ','THIÊN VĂN'];
+  for(const [i,title] of newTitles.entries()){
+    const c=canvas(256,384);
+    c.fillStyle=['#234a62','#80512c','#3a614d','#316771','#5f3453','#314464','#8c3435','#233456'][i];
+    c.fillRect(0,0,256,384);
+    c.fillStyle='#fff6e3';c.textAlign='center';c.font='bold 13px Arial';
+    c.fillText('ĐẠI HỌC BÁCH KHOA HÀ NỘI',128,31);
+    c.fillStyle='#eed6a6';c.fillRect(31,47,194,2);
+    c.font='bold 36px Arial';c.fillText(title,128,113,209);
+    c.fillStyle='#f7f0e5';c.font='18px Arial';c.fillText('Giáo trình đại học',128,144);
+    c.font='13px Arial';c.fillText('HÀ NỘI',128,361);
+    c.translate(128,240);
+    for(let j=0;j<11;j++){
+      c.strokeStyle=j%2?'#f2e5beaf':'#eeeed58a';c.lineWidth=1.6;
+      c.rotate(PI/(3+i));
+      c.beginPath();c.ellipse(0,0,78-j*1.6,16+i*2,0,0,TAU);c.stroke();
+    }
+    addMat('cover'+i,lit(0xffffff,texture(c),.67));
+  }
   for(const [x,z] of [[112.49,54],[123.51,54],[112.49,62.32],[123.51,62.32]]){
     box(x,Y1+.37,z,2.84,.735,.66,0xc99a65,0,'wood');
     box(x,Y1+.756,z,2.94,.078,.76,0xd2ae79,0,'wood');
@@ -417,10 +461,13 @@ export function buildLibraryInterior(scene){
       if(k%2===0)book(x+k*.198,Y1+.796,z-.067,rnd()*.26-.13);
     }
     for(const v of [.797,1.489,2.187,2.511])box(x,Y1+v,z+.332,2.98,.059,.072,bronze);
+    box(x,Y1+1.486,z+.214,2.937,.044,.219,0xb18a5d,0,'wood');
+    box(x,Y1+1.494,z+.108,2.941,.037,.016,bronze);
     for(let j=-4;j<=4;j++){
       const h=.265+rnd()*.12;
       box(x+j*.289,Y1+1.508+h/2,z+.216,.211,h,.069,pick(covers));
-      box(x+j*.289,Y1+1.52+h*.73,z+.18,.131,.042,.003,paper);
+      put('plane',x+j*.289,Y1+1.508+h/2,z+.179,.209,h,1,0xffffff,PI,
+        'cover'+((j+4+(x<118?0:3)+(z>60?5:0))%8));
     }
     block(downstairs,x,z,3.02,.83);
   }
@@ -428,6 +475,7 @@ export function buildLibraryInterior(scene){
   label('SÁCH CHUYÊN NGÀNH',123.51,Y1+1.152,54.24,2.35,.28,PI,'#754828');
   for(const x of [112.28,113.09,123.12,123.93])for(const z of [56.86,58.05]){
     chair(x,Y1,z,1);
+    lobbySeats.push({x,y:Y1,z,yaw:0});
     block(downstairs,x,z,.49,.53);
   }
   for(const [x,z,c] of [[112.26,60.61,0x7e9b54],[113.42,59.98,0xb7504a],[122.86,60.63,0x9b4662],[123.91,60.24,0xe68434]]){
@@ -610,7 +658,9 @@ export function buildLibraryInterior(scene){
     }
     if(u>16.62)return null;
     if(z<45.16&&Math.abs(u-3.05)>1.12)return false;
-    if(z>72.06||u>16.08||blocked(downstairs,x,z)||blocked(fixed,x,z))return false;
+    const cabin=elevator.sample(x,z,false);
+    if(cabin!==null)return cabin;
+    if(z>72.06||u>16.08||blocked(downstairs,x,z))return false;
     return Y1;
   }
   function readingHeight(x,z){
@@ -618,19 +668,22 @@ export function buildLibraryInterior(scene){
     if(z<72.66&&Math.abs(x-118)>16.05)return false;
     const dx=Math.max(0,Math.abs(x-CX)-(rx-radius)),dz=Math.max(0,Math.abs(z-CZ)-(rz-radius));
     if(dx*dx+dz*dz<(radius+.36)**2)return false;
-    if(blocked(upstairs,x,z)||blocked(fixed,x,z))return false;
+    const cabin=elevator.sample(x,z,true);
+    if(cabin!==null)return cabin;
+    if(blocked(upstairs,x,z))return false;
     return Y4;
   }
   function update(t,night,camera){
     const p=camera.position;
     darkness.value=night;
     root.visible=Math.abs(p.x-118)<84&&Math.abs(p.z-64)<103&&p.y<45;
+    elevator.update(t,camera);
     if(root.visible && p.y>10&&p.y<19)spin(t);
   }
   return [
     {id:'lobby',name:'Sảnh thư viện',floor:'Tầng 1',spawn:[118,50.2,118,61,.316],
-      sample:lobbyHeight,lift,people:visitors,update},
+      sample:lobbyHeight,lift,elevator,people:visitors,seats:lobbySeats,update},
     {id:'reading',name:'Phòng đọc 411',floor:'Tầng 4',spawn:[111.62,73.91,117.8,80.41,-.035],
-      sample:readingHeight,lift,people:readers,seats,update}
+      sample:readingHeight,lift,elevator,people:readers,seats,update}
   ];
 }

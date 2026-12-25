@@ -17,7 +17,7 @@ async function start(){
   const world=buildWorld(renderer);
   const nav=navigation(world);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const plan=floorPlan(nav);
+  const plan=floorPlan(nav,(room,floor)=>enter(room.hall,false,room.baseY+room.storyHeight*(floor-1)));
   let eyeLevel=1.62;
   $('steady').checked=reduced.matches;
   $('eyeLevel').oninput=e=>{
@@ -35,7 +35,7 @@ async function start(){
   let index=0,flight=null,walk=false,touring=false,tourAge=0,moving=null,yaw=0,pitch=0;
   let ratio=1,lastFrame=0,slow=0,fast=0,frames=0,elapsed=0,walkPhase=0;
   const keys=new Set();
-  const clockTick=clock(),updateMap=maps(visit);
+  const clockTick=clock(),updateMap=maps(visit,go);
   const cards=places.map(([name,short],i)=>{
     const node=document.createElement('button');node.title=name+' ('+(i+1)+')';
     node.innerHTML='<img draggable="false" alt="" src="'+previews[i]+'"><span>'+short+'</span>';
@@ -77,7 +77,7 @@ async function start(){
     button('walk',state?'x':'walk',state?'Thoát đi bộ':'Đi bộ');
     controls.enabled=!state&&!flight;
     seat=null;upper=false;heading='';velocity.set(0,0);anchor=0;action=null;
-    $('interact').hidden=true;
+    $('interact').hidden=true;$('rideStatus').hidden=true;
     document.body.classList.remove('seated');
     camera.near=state ? .065 : .18;
     camera.fov=state?firstFov():fov(index);camera.updateProjectionMatrix();
@@ -118,23 +118,24 @@ async function start(){
   stage.addEventListener('wheel',cancel,{capture:true});
   const walkSpots=[
     [11,-269,11,-222],[114.95,30.65,114.95,52,.06],[71.8,95,7,83],[-96.5,-10.16,-122,-11],
-    [13,-114,13,-165],[225.38,-9.1,225.4,-35,.078],[18,-193,13,-130]
+    [13,-114,13,-165],[225.38,-9.1,225.4,-35,.078],[18,-193,13,-130],[468,-52.1,468,-40,.21]
   ];
-  function enter(spot,high=false){
+  function enter(spot,high=false,startY=.1){
     cancel();destinations();mode(true);upper=high;
     const [x,z,a,b,tilt=.012]=spot;
-    const height=nav.sample(x,z,upper);
+    const height=nav.sample(x,z,upper,startY);
     if(height===false)console.warn('Góc nhìn bị chặn',x,z);
     anchor=height===false ? .1 : height;
     camera.position.set(x,anchor+eyeLevel,z);
     yaw=Math.atan2(a-x,b-z);pitch=tilt;
-    updateSelection();walking(0);plan(true,camera.position,yaw,upper);
+    updateSelection();walking(0);plan(true,camera.position,yaw,upper,anchor);
   }
   const doorways=[
     ['C1',0,[11,-248,11,-221,.084]],
     ['C2',4,[-47,-155,-71.9,-155,.09]],
     ['C7',5,walkSpots[5]],
-    ['Thư viện',1,walkSpots[1]]
+    ['Thư viện',1,walkSpots[1]],
+    ['B6',7,[326,-179.5,326,-169.1,.19]],['B10',7,walkSpots[7]],['B9',7,[404,-130,404,-119.5,.19]]
   ];
   for(const [name,id,spot] of doorways){
     const b=document.createElement('button');
@@ -146,19 +147,14 @@ async function start(){
     if(walk){visit(index,false,true);return}
     enter(walkSpots[index]);
   }
-  function go(id,viaElevator=false){
+  function go(id){
     const item=nav.landmarks.find(m=>m.id===id);
+    if(id==='sport'){index=7;enter([367,-60,383,-85,.062]);return}
     if(!item)return;
     if($('inside').open)$('inside').close();
     index=item.index;
-    let spot=item.spot;
-    if(viaElevator){
-      const [x,z]=nav.byId[id].lift;
-      spot=id==='reading'?[x,z,111,77,-.018]:[x,z,117,59,.03];
-      if(nav.sample(x,z,id==='reading')===false)spot=item.spot;
-    }
-    enter(spot,id==='reading');
-    if(!reduced.matches)stage.animate([{opacity:.16},{opacity:1}],{duration:viaElevator?530:270});
+    enter(item.spot,id==='reading');
+    if(!reduced.matches)stage.animate([{opacity:.16},{opacity:1}],{duration:270});
   }
   for(const [i,item] of nav.landmarks.entries()){
     const el=document.createElement('button');
@@ -179,8 +175,9 @@ async function start(){
       standing={x:camera.position.x,z:camera.position.z,rotation:yaw,tilt:pitch};
       seat=action.seat;
       camera.position.set(seat.x,seat.y+1.18+(eyeLevel-1.62)*.47,seat.z);
-      yaw=seat.yaw;pitch=nav.location(seat.x,seat.z,upper)?.id==='c2'?.085:-.047;
-    }else if(action?.destination){go(action.destination,true);return}
+      yaw=seat.yaw;pitch=nav.location(seat.x,seat.z,upper,anchor)?.id==='c2'?.085:-.047;
+    }else if(action?.activate){action.activate();roomInfo();return}
+    else return
     if(!$('steady').checked)stage.animate([{opacity:.63},{opacity:1}],{duration:190});
     document.body.classList.toggle('seated',!!seat);
     velocity.set(0,0);keys.clear();walking(0);
@@ -188,15 +185,20 @@ async function start(){
   $('interact').onclick=interact;
   function roomInfo(){
     const {x,z}=camera.position;
-    const location=nav.location(x,z,upper);
+    const location=nav.location(x,z,upper,anchor);
+    const status=nav.byId.lobby.elevator.status(x,z,upper);
+    const badge=$('rideStatus');
+    badge.hidden=!status||!!nav.byId.lobby.elevator.rider(x,z);
+    if(badge.textContent!==status)badge.textContent=status;
     const byHall=Math.abs(x+51)<12&&Math.abs(z+155)<15;
     const label=location?.title||(byHall?'Lối vào Hội trường C2':places[index][0]);
-    if(label!==heading){
+    const zone=(location?.detail||places[index][2]).toLocaleUpperCase('vi');
+    if(label!==heading||$('zone').textContent!==zone){
       heading=label;
       $('name').textContent=label;
-      $('zone').textContent=(location?.detail||places[index][2]).toLocaleUpperCase('vi');
+      $('zone').textContent=zone;
     }
-    action=seat?{label:'Đứng lên'}:nav.interaction(x,z,upper);
+    action=seat?{label:'Đứng lên'}:nav.interaction(x,z,upper,anchor);
     $('interact').hidden=!action;
     if(action&&$('verb').textContent!==action.label)$('verb').textContent=action.label;
   }
@@ -219,6 +221,11 @@ async function start(){
     const forward=down('KeyW','ArrowUp')-down('KeyS','ArrowDown');
     const right=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft');
     const c=Math.cos(yaw),s=Math.sin(yaw),p=camera.position;
+    const ride=nav.byId.lobby.elevator.rider(p.x,p.z);
+    if(ride){
+      anchor=ride.y;upper=ride.upper;
+      p.y=anchor+eyeLevel;
+    }
     if(seat)p.y=seat.y+1.18+(eyeLevel-1.62)*.47;
     if(!seat && dt>0){
       const speed=(down('ShiftLeft','ShiftRight')?3.44:1.52)/Math.max(1,Math.hypot(forward,right));
@@ -229,7 +236,7 @@ async function start(){
       for(let i=0;i<steps&&velocity.lengthSq()>.00001;i++){
         for(const axis of ['x','z']){
           const step=dt*(axis==='x'?velocity.x:velocity.y)/steps;
-          const floor=nav.sample(p.x+(axis==='x'?step:0),p.z+(axis==='z'?step:0),upper);
+          const floor=nav.sample(p.x+(axis==='x'?step:0),p.z+(axis==='z'?step:0),upper,anchor);
           if(floor!==false&&Math.abs(floor-anchor)<.275){
             p[axis]+=step;anchor=floor;
           }
@@ -313,7 +320,7 @@ async function start(){
       default:{
         const item=nav.landmarks.find(m=>'Key'+m.key===e.code);
         if(item)go(item.id);
-        else if(/^Digit[1-7]$/.test(e.code))visit(Number(e.code[5])-1);
+        else if(/^Digit[1-8]$/.test(e.code))visit(Number(e.code[5])-1);
       }
     }
   });
@@ -338,13 +345,13 @@ async function start(){
         }
       }
       controls.update();
-      controls.target.x=clamp(controls.target.x,-155,275);controls.target.z=clamp(controls.target.z,-285,152);
+      controls.target.x=clamp(controls.target.x,-155,518);controls.target.z=clamp(controls.target.z,-285,152);
       controls.target.y=clamp(controls.target.y,.6,68);camera.position.y=Math.max(1.53,camera.position.y);
       camera.lookAt(controls.target);
     }
     world.render(elapsed,clockTick(realDt),camera,controls.target);
     if($('mapbox').open||document.body.classList.contains('places-open'))updateMap(camera,index,walk);
-    plan(walk,camera.position,yaw,upper);
+    plan(walk,camera.position,yaw,upper,anchor);
     if(frames===0)$('loading').hidden=true;
     // React to sustained frame times, not a single shader compilation.
     // Restore detail after moving from a heavy outdoor view into a room.
@@ -358,10 +365,8 @@ async function start(){
     }
     requestAnimationFrame(frame);
   }
-  // Let the browser compile material variants in parallel on supported GPUs.
-  if(renderer.extensions.has('KHR_parallel_shader_compile')){
-    await renderer.compileAsync(world.scene,camera);
-  }
+  // Let the first render compile only visible materials for the actual HDR
+  // target. Compiling every room against the screen generated unused variants.
   requestAnimationFrame(frame);
 }
 function failed(event){
