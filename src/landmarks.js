@@ -1,3 +1,4 @@
+import {c9} from './red-stairs.js';
 import {batch} from './kit.js';
 import {blocks} from './map-data.js';
 
@@ -99,8 +100,8 @@ export function buildLandmarks(scene) {
   function teaching() {
     const [, , , , , , poly] = where('C9');
     const east = Math.max(...poly.map(([x]) => x)), west = -109.5;
-    const z = -91.8, x = (east + west) / 2, w = east - west;
-    const floor = f => 0.39 + 4.1 * f;
+    const z = c9.z, x = (east + west) / 2, w = east - west;
+    const floor = f => c9.base+c9.height*f;
     box(x, 8.32, z, w, 16.64, 9.68, concrete);
     box(east - 0.24, 8.42, z, 0.48, 16.84, 12.84, white);
     box(-118.25, 8.41, -91.5, 17.5, 16.82, 21.6, white);
@@ -134,8 +135,13 @@ export function buildLandmarks(scene) {
       const side = wall(-127, -91.5, -1, 0);
       for (let k = -2; k <= 2; k++) pane(side, k * 3.9, floor(f) + 2.02, 2.72, 2.19);
     }
-    const flight = 4.16, near = east + 1.91, far = near + flight;
+    const flight = c9.run, near = east + c9.landing, far = near + flight;
     const gable = wall(east, z, 1, 0);
+    for(let j=0;j<2;j++){
+      const y=.096+j*.145;
+      box(east+.96,y+.073,z+2.83-.37*j,1.86,.145,.43,trim);
+      box(east+.96,y+.15,z+3-.37*j,1.86,.015,.053,red);
+    }
     for (const a of [near, far]) box(a, 8.44, z, 0.53, 16.88, 0.54, white);
     box(east + 4, 16.83, z, 8.31, 0.28, 5.45, white);
     // Each half landing has a separate flight with treads, stringer and five
@@ -159,7 +165,7 @@ export function buildLandmarks(scene) {
         gable(i * 0.88, y + 1.33, 0.19, 0.82, 2.64, 0.12, f ? trim : 0xc99e61);
       }
       box(east + 0.96, y - 0.13, z, 1.93, 0.26, 4.5, white);
-      for (const s of [-1, 1]) rail([east, y, z + s * 2.2], [near, y, z + s * 2.2], 2);
+      for (const s of (f?[-1,1]:[-1])) rail([east, y, z + s * 2.2], [near, y, z + s * 2.2], 2);
       if (f === 3) break;
       const half = y + 2.05;
       box(far + 0.94, half - 0.13, z, 1.89, 0.26, 4.5, white);

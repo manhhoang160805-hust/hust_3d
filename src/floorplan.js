@@ -7,6 +7,7 @@ export function floorPlan(nav,onFloor){
   const c=panel.getContext('2d');
   const cache=new Map();
   const floors={
+    c9:[-37,-96,10,9,[[-35.4,-94.8,'C9'],[-29.8,-88.7,'Chiếu nghỉ']]],
     class:[182,-112,61,94,[[237,-103,'109'],[198,-83,'Sân trời'],[199,-48,'Sân trời'],[225,-23,'Sảnh']]],
     c2:[-86,-176,34,56,[[-72,-171,'Sân khấu'],[-72,-142,'C2'],[-72,-128,'Hội thảo'],[-57,-155,'Sảnh']]],
     lobby:[95,31,46,44,[[106,70,'Thang máy'],[118,38,'Lối vào'],[124,56,'Tầng 1']]],
@@ -31,7 +32,7 @@ export function floorPlan(nav,onFloor){
   };
   function raster(room,f,wide){
     const y=room.story?room.baseY+room.storyHeight*(f-1):.1;
-    const [x0,z0,w,h,labels]=room.story?dormPlan(room,f,wide):floors[room.id];
+    const [x0,z0,w,h,labels]=room.entry?dormPlan(room,f,wide):floors[room.id];
     const scale=Math.min(356/w,376/h),dx=(400-w*scale)/2,dz=(410-h*scale)/2;
     const x=a=>dx+(a-x0)*scale,z=b=>dz+(b-z0)*scale;
     const map=canvas(400,410);
@@ -65,7 +66,7 @@ export function floorPlan(nav,onFloor){
     links.hidden=panel.hidden||!room?.story;
     if(panel.hidden)return;
     const f=room.story?.(anchor)??1;
-    const wide=room.story&&Math.abs(p.x-room.entry[0])>15;
+    const wide=room.entry&&Math.abs(p.x-room.entry[0])>15;
     const page=room.id+'-'+f+(wide?'-long':'')+(room.elevator?'-'+(room.elevator.sample(104.2,69.6,upper)!==false):'');
     if(room.story&&active!==page){
       active=page;

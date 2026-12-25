@@ -2,7 +2,7 @@ import {courtyard} from './courtyard.js';
 import * as T from 'three';
 import {canvas,texture,pick,rnd,tau} from './kit.js';
 
-export function plazas(scene,B,shade){
+export function plazas(scene,B,shade,benches=[]){
   const {box,tube,rod,put,sign}=B;
   const cream='#e8e3d6', dark='#393d36',copper='#876044';
   const axis=new T.Vector3(1,0,0);
@@ -184,6 +184,7 @@ export function plazas(scene,B,shade){
   const flares=new T.Points(pts,new T.PointsMaterial({map:halo.map,transparent:true,depthWrite:false,size:5.6,blending:T.AdditiveBlending}));
   scene.add(flares);
   function bench(x,z,yaw){
+    benches.push({x,z,y:.182,yaw});
     const a=Math.cos(yaw),b=Math.sin(yaw);
     function board(u,y,v,w,h,d,c){box(x+u*a+v*b,y,z-u*b+v*a,w,h,d,c,yaw)}
     shade(x,z,1.8,.46);
@@ -213,12 +214,6 @@ export function plazas(scene,B,shade){
     hedge(13+s*4.4,-173,22,true,false);hedge(13+s*4.4,-102,22,true,false);
     hedge(118+s*25,13.7,25);
   }
-  // The red I ♥ BK landmark stands to the side of the lawn.
-  box(-12,.35,-261.8,10,.51,1,'#726758');
-  const c=canvas(1024,256);
-  c.textAlign='center';c.font='900 241px Arial';c.fillStyle='#d62425';c.fillText('I ♥ BK',512,222,992);
-  const logo=new T.Mesh(new T.PlaneGeometry(9.8,2.45),new T.MeshLambertMaterial({map:texture(c),alphaTest:.25,side:T.DoubleSide,emissive:0x3e0909}));
-  logo.position.set(-12,1.49,-261.8);logo.rotation.y=Math.PI;scene.add(logo);
   // Central fountain. Separate looping particle streams for parabolic jets.
   for(const [d,h,y,col] of [[16,.28,.22,'#a89982'],[15.2,.34,.43,'#e8dac5'],[14.58,.18,.58,'#548b8a'],[4.8,.73,.7,'#cfc9b7'],[2.6,1.12,1.13,'#9b9080'],[3.7,.21,1.7,cream]]){
     const ring=new T.Mesh(new T.CylinderGeometry(d*.5,d*.5,h,80),new T.MeshPhongMaterial({color:col,shininess:d===14.58?90:8}));

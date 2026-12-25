@@ -1,3 +1,8 @@
+import {lakeGarden} from './lake-garden.js';
+import {memories} from './c1-memories.js';
+import {arena} from './robot-arena.js';
+import {redStairs} from './red-stairs.js';
+import {eventsAt} from './experiences.js';
 import {buildDormBuildings} from './dorm-buildings.js';
 import {dormCampus} from './dorm-campus.js';
 import {buildC7Interior} from './c7-interior.js';
@@ -62,28 +67,36 @@ export function buildWorld(renderer){
   scene.add(c1.group,lib.group);
   const landmarks=buildLandmarks(scene);
   district(B,scene);
-  const plaza=plazas(scene,B,shade);
+  const benches=[],plaza=plazas(scene,B,shade,benches);
+  const garden=lakeGarden(scene,shade),robot=arena(scene),photo=memories(scene);
   const tree=trees(scene,B,shade);
   const leaves=canopy(scene,shade);
   const dormGroup=new T.Group();scene.add(dormGroup);
   const dorm=buildDormBuildings(dormGroup);
   const east=dormCampus(scene,shade,tree);
   const staticUpdate=B.finish();
-  const rooms=[buildC7Interior(scene),buildC2Interior(scene),...buildLibraryInterior(scene),...dorm.rooms];
+  const c2=buildC2Interior(scene);
+  const rooms=[buildC7Interior(scene),c2,redStairs(),...buildLibraryInterior(scene),...dorm.rooms];
   const c7=scene.getObjectByName('C7 · Giảng đường và hai sân trời');
   const shell=new T.Mesh(new T.BoxGeometry(23,4.1,92),new T.MeshLambertMaterial({color:0xdcdcd7}));
   shell.position.set(230.5,2.15,-65.3);scene.add(shell);
   const updates=[...new Set(rooms.map(r=>r.update).filter(Boolean))];
-  const people=buildPeople(routes,groups,rooms.flatMap(room=>room.people??[]));
+  const graduates=[9.02,9.65,10.31].map((x,i)=>({x,z:-260.06,y:.1,yaw:Math.PI+.08*(i-1),event:'graduation'}));
+  const spectators=[-99,-95,-91,-83,-80,-76].map(z=>({x:373.68,y:.1,z,yaw:Math.PI/2,event:'match'}));
+  const people=buildPeople(routes,groups,rooms.flatMap(room=>room.people??[]).concat(graduates,robot.people,spectators));
   const bounce=new T.PointLight(0xfff4da,0,9,2);scene.add(bounce);
   scene.add(people.group);
   const traffic=buildTraffic(scene,east.obstacles);
   const water=buildWater(scene,lake);
   const project=photographicLens(renderer);
   const reflect=localReflections(renderer,scene,scene.getObjectByName('Sàn sảnh C1'),scene.getObjectByName('Nước đài phun'));
-  function render(t,hour,camera,focus){
+  function render(t,hour,camera,focus,events=eventsAt(hour)){
     camera.updateMatrixWorld(true);
     const night=sky.update(t,hour,camera,focus);
+    garden.update(t,hour,camera.position);
+    photo.update(t,night,camera,events.graduation);
+    robot.update(t,night,camera,events.arena);
+    c2.ceremony(events.graduation,t);
     for(const update of updates)update(t,night,camera);
     const p=camera.position;
     const evening=T.MathUtils.smoothstep(hour,16.5,18.25)*(1-T.MathUtils.smoothstep(hour,21.75,22.25));
@@ -97,7 +110,7 @@ export function buildWorld(renderer){
     shell.visible=!c7.visible;
     const enclosed=interior?.id==='c2'&&p.x< -61;
     const inRoom=interior?.id==='class'&&p.x>232&&p.z< -93;
-    const inDorm=interior?.story&&p.y<interior.floors*interior.storyHeight+1;
+    const inDorm=interior?.entry&&p.y<interior.floors*interior.storyHeight+1;
     const inCar=interior?.elevator?.rider(p.x,p.z);
     const far=inCar?72:inDorm?185:enclosed?105:inRoom?340:1400;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
@@ -106,10 +119,12 @@ export function buildWorld(renderer){
     staticUpdate(night);landmarks(t,night);
     c1.update(t,night);lib.update(t,night,hour);
     tree.update(t);leaves(t,p);plaza(t,night);
-    traffic(t,night,hour,camera);people.update(t,night,camera,hour);
+    traffic(t,night,hour,camera);people.update(t,night,camera,hour,events);
     if(p.x<268&&!enclosed&&!inRoom&&!inCar&&!interior?.elevator)water(t,night,camera,renderer,sky.dir,sky.horizon);
     reflect(t,camera);
     project(scene,camera,sky.dir,night);
   }
-  return {scene,canvas,render,rooms,treeTrunks:tree.coords,obstacles:east.obstacles.concat(dorm.obstacles)};
+  return {scene,canvas,render,rooms,benches,memories:photo,arena:robot,score:people.score,
+    treeTrunks:tree.coords.concat(garden.trunks),obstacles:east.obstacles.concat(dorm.obstacles,photo.obstacles,
+      benches.map(b=>[b.x,b.z,Math.abs(Math.cos(b.yaw))>0.5?2.05:.51,Math.abs(Math.cos(b.yaw))>0.5?.51:2.05]))};
 }

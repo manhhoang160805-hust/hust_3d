@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { c1Floor } from './levels.js';
 import { eastRoads } from './dorm-data.js';
+import { buildMatch } from './football.js';
 
 // The local frame of each student faces +Z. All dimensions below are metres,
 // before applying the individual height and build of the student.
@@ -10,6 +11,13 @@ const clip = THREE.MathUtils.clamp;
 const smooth = THREE.MathUtils.smoothstep;
 const sides = [-1, 1];
 const red = 0xc71328;
+// Block numerals follow the curve of the upper back. Each stroke joins the
+// existing instanced box batch so a pair of teams costs no extra materials.
+const numberStrokes = [
+  [0,.384,.094,.018],[.046,.344,.02,.084],[.046,.265,.02,.084],
+  [0,.224,.094,.018],[-.046,.265,.02,.084],[-.046,.344,.02,.084],[0,.304,.094,.018]
+];
+const jersey = [[1,2],[0,1,2],[0,1,2,3,4,5,6],[0,1,2,3,5,6],[1,2,5,6]];
 
 // Two scales of contact occlusion. A broad soft patch under the body remains
 // visible in shade, and a tighter, darker footprint moves with each shoe.
@@ -460,7 +468,35 @@ function studySurface(laptop) {
 
 // A small pool of transforms is shared between all rigs. Local axes stay
 // independent at the shoulders, elbows, hips, knees, neck and ankles.
-function makeRig(group, count, studyCount) {
+// A continuous V-shaped stole follows the chest over both shoulders and
+// widens across the back of the robe. Its gold braid shares the same UVs.
+function stoleGeometry() {
+  const vertices=[],colors=[],indices=[];
+  const profile=[
+    [.268,0,.162,.021],[.293,.015,.161,.035],[.399,.076,.148,.043],
+    [.465,.105,.106,.046],[.513,.12,.059,.052],[.538,.12,.004,.049],
+    [.515,.12,-.053,.055],[.46,.111,-.109,.071],[.39,.08,-.138,.087],
+    [.311,.02,-.146,.045],[.283,0,-.148,.009]
+  ];
+  for(const s of sides) {
+    for(let i=0;i<profile.length;i++) {
+      const [y,x,z,w]=profile[i], k=vertices.length/3;
+      for(const f of [-1,-.82,-.82,1]){
+        vertices.push(s*(x+w*f),y,z);
+      }
+      colors.push(1,.72,.23,1,.72,.23,.55,.005,.026,.55,.005,.026);
+      if(i)for(const j of [k,k+2])indices.push(j-4,j-3,j,j-3,j+1,j);
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}
+
+function makeRig(group, count, studyCount, graduateCount) {
   const fabric = new THREE.MeshLambertMaterial();
   const batches = [], colors = new Map();
   const euler = new THREE.Euler(), scale = new THREE.Vector3();
@@ -506,6 +542,16 @@ function makeRig(group, count, studyCount) {
     [ .184, .282 ], [ .176, .370 ], [ .151, .408 ], [ .069, .446 ], [0, .447]
   ].map(([x, y]) => new THREE.Vector2(x, y)), 12), 1);
   const coarse = batch(new THREE.CylinderGeometry(1, .83, 1, 5), 12);
+  const robe = batch(loft([
+    [-.533,.297,.245,.014,.65],[-.508,.295,.248,.014],[-.156,.243,.182,.005],
+    [-.005,.206,.151,.002],[.214,.194,.136],[.379,.205,.137],[.463,.221,.108],
+    [.505,.17,.083],[.528,.091,.052],[.536,.057,.048]
+  ],24,(p,a,v)=>{
+    const fold=1+.046*(1-v)*sin(10*a+v);
+    p.z*=fold;p.x*=fold;p.shade*=.87+.1*sin(10*a+v-.8);
+  }),1,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),true,graduateCount);
+  const stole=batch(stoleGeometry(),1,
+    new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),true,graduateCount);
   const desk = studyCount && batch(new THREE.BoxGeometry(), 5, fabric, true, studyCount);
   const page = studyCount && batch(new THREE.PlaneGeometry(),1,
     new THREE.MeshLambertMaterial({map:studySurface(false)}),false,studyCount);
@@ -563,16 +609,7 @@ function makeRig(group, count, studyCount) {
       put(page,furniture,0xffffff,0,.774,.471,.332,.216,1,-PI*.5,PI);
     }
   }
-  function seatedArm(a,s,time,rest,writing) {
-    // Solve shoulder -> elbow -> wrist in the chair frame. Independent hand
-    // targets keep the stylus tip and the typing fingers at table height.
-    const typing = a.laptop, studying = a.study, writingHand = studying && !typing && s === -1;
-    const stroke = writing*(.019*sin(time*3.15)+.004*sin(time*16));
-    const tap = typing ? .0045*sin(20*time+2*s) : 0;
-    const z = studying ? (typing ? .352+.014*sin(time*2.4+s) : writingHand ? .37+.005*sin(17*time) : .358) : .253+.022*rest*s;
-    const x = studying ? (typing ? .089*s+.01*sin(time*1.6) : writingHand ? -.097+stroke : .135) : .112*s;
-    const height = studying ? a.deskHeight+(typing ? .048+tap : writingHand ? .066+.009*(1-writing) : .039) : a.seatHeight+.192*a.size;
-    wristPos.set(x,height,z).multiplyScalar(1/a.size);
+  function solveElbow(a,s) {
     shoulder.set(.171*s*a.build,.435,0).applyMatrix4(local);
     span.subVectors(wristPos,shoulder);
     const d=span.length();
@@ -584,6 +621,18 @@ function makeRig(group, count, studyCount) {
     elbowPos.copy(shoulder).addScaledVector(span,along).addScaledVector(pole,bend);
     alignArm(upper,shoulder,elbowPos);
     alignArm(lower,elbowPos,wristPos);
+  }
+  function seatedArm(a,s,time,rest,writing) {
+    // Solve shoulder -> elbow -> wrist in the chair frame. Independent hand
+    // targets keep the stylus tip and the typing fingers at table height.
+    const typing = a.laptop, studying = a.study, writingHand = studying && !typing && s === -1;
+    const stroke = writing*(.019*sin(time*3.15)+.004*sin(time*16));
+    const tap = typing ? .0045*sin(20*time+2*s) : 0;
+    const z = studying ? (typing ? .352+.014*sin(time*2.4+s) : writingHand ? .37+.005*sin(17*time) : .358) : .253+.022*rest*s;
+    const x = studying ? (typing ? .089*s+.01*sin(time*1.6) : writingHand ? -.097+stroke : .135) : .112*s;
+    const height = studying ? a.deskHeight+(typing ? .048+tap : writingHand ? .066+.009*(1-writing) : .039) : a.seatHeight+.192*a.size;
+    wristPos.set(x,height,z).multiplyScalar(1/a.size);
+    solveElbow(a,s);
     pose(wrist, root, wristPos.x, wristPos.y, wristPos.z,
       -PI*.5 + (writingHand ? .225 : .039), -s * (studying ? .174 : .39));
     // The original hand mesh starts 25 cm below the elbow pivot.
@@ -594,10 +643,20 @@ function makeRig(group, count, studyCount) {
       put(desk,pen,0x96999f,0,.006,0,.005,.012,.005);
     }
   }
+  function receiveDiploma(a,s) {
+    const p=a.reach, q=(1-p)*a.size;
+    // The diploma is held in fixed metre coordinates by two students of
+    // potentially different heights. Resolve both wrists independently.
+    wristPos.set(s*(.265*q+.128*p),.85*q+1.156*p,.08*q+(.368-.071*a.size)*p)
+      .multiplyScalar(1/a.size);
+    solveElbow(a,s);
+    pose(wrist,root,wristPos.x,wristPos.y,wristPos.z,-.18-1.39*p);
+    pose(hand,wrist,0,.252,0,0,s*(1.57*p-.16*(1-p)));
+  }
   function draw(a, t, distance) {
     fixture = a.dorm ? 2 : a.indoor ? 1 : 0;
-    const seated=a.seated;
-    const close = distance < 9, near = distance < (a.indoor ? 9.5 : 16), far = distance > 105;
+    const seated=a.seated, grad=a.graduate, player=a.player, reach=a.reach;
+    const close = distance < 9, near = distance < (a.stage ? 22 : a.indoor ? 9.5 : 16), far = distance > 105;
     const sphere = near ? rounded : simple;
     const tube = far ? coarse : limb;
     const time = t + a.seed, cycle = a.cycle, walk = a.walk, idle = 1 - walk;
@@ -606,23 +665,40 @@ function makeRig(group, count, studyCount) {
     const breath = sin(2.28 * time) * .003;
     const rest = sin(a.seed * .82);
     const dx = sin(a.yaw), dz = cos(a.yaw);
-    const rise = a.indoor ? 0 : c1Floor(a.x+dx*.36,a.z+dz*.36) - c1Floor(a.x-dx*.36,a.z-dz*.36);
+    const rise = a.indoor || player ? 0 : c1Floor(a.x+dx*.36,a.z+dz*.36) - c1Floor(a.x-dx*.36,a.z-dz*.36);
     const climbing = smooth(abs(rise),.015,.224);
-    const hip = seated ? a.seatHeight/a.size+.092 :
+    const dive=a.save||0, sprint=a.run||0, kick=a.kick||0, guard=a.guard||0;
+    const hip = seated ? a.seatHeight/a.size+.092 : player ?
+      .926 - .06*walk - .044*sprint*cos(2*phaseAngle-.4) - .11*guard - .29*abs(dive) :
       .947 - walk * (.034 + .033 * cos(2 * phaseAngle - .39)) + idle * breath - .072*climbing;
-    const lean = (.025*rest + sin(time * 1.15) * .012) * idle - sin(phaseAngle) * .024 * walk;
-    const { skin, hair, top, pants, shoes, pack, build, long } = a;
+    const lean = (.025*rest + sin(time * 1.15) * .012) * idle - sin(phaseAngle) * .024 * walk+.24*dive;
+    const { skin, hair, pants, shoes, pack, build, long } = a;
+    const top = grad ? a.teacher ? 0x802236 : 0x142951 : a.top;
+    const trim = grad ? a.teacher ? 0xf1bc4d : 0xb82430 : a.trim;
     const armWidth = (1+build)*.5;
     const writing = a.study ? 1-smooth(sin(.53*time),.61,.92) : 0;
     const pitch = seated ? .036 + breath + .023*rest + writing*(a.laptop ? .084 : .177) :
-      .044 * walk + (pack ? .037 : .006) + breath + max(0,rise)*.211;
+      .044 * walk + (pack ? .037 : .006) + breath + max(0,rise)*.211 + .144*sprint+.18*guard;
     pose(root, null, a.x, .104+a.floor, a.z, 0, a.yaw);
     if (a.study) { pose(furniture,root,0,a.deskHeight-.76,0);deskItems(a); }
     root.scale(scale.set(a.size, a.size, a.size));
     put(underBody, root,0x181218, lean,.011,.017,.64,1,.755-.432*climbing);
-    pose(local, null, lean, hip, 0, pitch, -.097 * wave + .091*rest*idle, -lean);
+    pose(local, null, lean, hip, 0, pitch, -.097 * wave + .091*rest*idle, -lean-.71*dive);
     chest.multiplyMatrices(root,local);
-    if (far) {
+    if (grad) {
+      if (seated) {
+        put(torso,chest,top,0,.068,0,build*1.055,1.04,.72);
+        put(sphere,chest,top,0,-.007,.094,.191*build,.111,.241);
+      } else {
+        put(robe,chest,top,0,0,0,build,1,1,-.04*walk,.047*wave);
+      }
+      put(tube,chest,skin,0,.559,.012,.057,.151,.058);
+      put(stole,chest,0xffffff,0,.005,0,build,1,1);
+      if(a.teacher)for(const s of sides) {
+        put(box,chest,trim,s*.057,.389,.145,.045,.25,.022,-.12,0,-s*.45);
+        put(box,chest,trim,s*.02,-.103,.181,.034,.756,.019,-.127);
+      }
+    } else if (far) {
       put(coarse, chest, top, 0, .273, 0, .212 * build, .506, .14);
     } else if (!near) {
       put(torso, chest, top, 0, .067, 0, build, 1.04, .677);
@@ -650,10 +726,16 @@ function makeRig(group, count, studyCount) {
       }
     }
 
-    const talk = a.social && sin(time * 1.05) > .1;
-    const look = seated ? -.022 + .03*sin(time*1.53) + writing*(a.laptop ? .325 : .533) :
+    if(player && distance<31) {
+      for(const k of jersey[a.number]) {
+        const [x,y,w,h]=numberStrokes[k];
+        put(box,chest,a.trim,x,y,-.137+.075*abs(x),w,h,.008,0,-x*3);
+      }
+    }
+    const talk = a.social && !a.stage && sin(time * 1.05) > .1;
+    const look = player ? a.look-pitch : reach ? .252*reach : seated ? -.022 + .03*sin(time*1.53) + writing*(a.laptop ? .325 : .533) :
       (talk ? .067 : .017) * sin(time * 4.45) + (a.phone ? .366 : .014) - .5 * pitch;
-    const glance = seated ? .057*sin(time*.83)+.096*sin(time*.46)*(1-writing) :
+    const glance = player ? a.glance : a.stage ? .048*sin(time*1.24) : seated ? .057*sin(time*.83)+.096*sin(time*.46)*(1-writing) :
       .064 * wave + .254*sin(time*.91)*idle + .063*sin(time*.82);
     pose(head, chest, 0, .683+breath, .024, look, glance, .024*rest-.012*wave);
     if (near) {
@@ -687,6 +769,17 @@ function makeRig(group, count, studyCount) {
       put(simple, head, hair, 0, .038, -.019, .088, .087, .112, -.238);
       if (long) put(simple, head, hair, 0, -.079, -.088, .088, .172, .054, .184);
     }
+    if (grad) {
+      // Mortarboard, crown, central button and a loose braided tassel.
+      const cap=a.teacher ? top : 0x101933, gold=0xf5bf4b;
+      put(tube,head,cap,0,.094,-.009,.108,.092,.126,-.074);
+      put(box,head,cap,0,.144,-.009,.284,.015,.284,0,PI/4);
+      put(sphere,head,gold,0,.152,-.009,.012,.008,.012);
+      put(box,head,gold,.069,.155,.016,.152,.004,.005,0,-.35);
+      const sway=.142*sin(2.4*time)+.203*wave;
+      put(tube,head,gold,.138,.086,.04,.003,.144,.003,sway);
+      put(tube,head,a.teacher ? gold : 0x9c1836,.138,-.025,.04-.105*sin(sway),.011,.078,.011,sway*.6);
+    }
     if (pack) {
       if (near) {
         put(form.bag, chest, pack, 0,0,0,1,1,1);
@@ -706,32 +799,36 @@ function makeRig(group, count, studyCount) {
       }
     }
     for (const s of sides) {
-      const offset = (.082 * build + .021*idle)*s;
+      const offset = (.082 * build + .021*idle + .062*guard + .085*abs(dive))*s;
       // Heel strike, flat stance and toe off, followed by a free swing.
       // Solve both leg segments from the ankle target each frame.
       const phase = (cycle + (s === 1 ? .5 : 0)) % 1;
-      const swing = clip((phase-.58)/.42,0,1);
+      const planted=.58-.18*sprint;
+      const swing = clip((phase-planted)/(1-planted),0,1);
       const lift = sin(PI*swing);
       const stride = a.stride * walk;
+      const strike = s===-1 ? kick : 0;
+      const step = stride*(phase <= planted ? planted*.5-phase : -planted*.5*cos(swing*PI)) + (.048+.036*rest)*s*idle;
       const z = seated ? .338+.062*s*rest :
-        stride*(phase <= .58 ? .29-phase : -.29*cos(swing*PI)) + (.048+.036*rest)*s*idle;
+        step*(1-abs(strike)) + (strike<0 ? .421 : .35)*strike;
       const toeOff = .435 * smooth(phase,.44,.684) * (1-smooth(phase,.684,.877));
       const heel = .152*(1-smooth(phase,0,.12)+smooth(phase,.88,1));
-      const angleFoot = walk*(toeOff-heel);
+      const angleFoot = walk*(toeOff-heel)*(1-abs(strike)) + max(0,-strike)*.65;
       const x = offset + lean*.42;
       // Find the tread under this foot, independently of the pelvis and
       // the other foot. The height is converted back to the rig's scale.
       const fx = a.x + a.size*(x*dz+(z+.04)*dx);
       const fz = a.z + a.size*((z+.04)*dz-x*dx);
-      const tread = a.indoor ? 0 : (c1Floor(fx,fz)-a.floor)/a.size;
-      const ankle = tread + .092 + (.073+.091*climbing)*walk*lift
+      const tread = a.indoor || player ? 0 : (c1Floor(fx,fz)-a.floor)/a.size;
+      const ankle = tread + .092 + (.073+.091*climbing+.124*sprint)*walk*lift*(1-abs(strike))
+        + .119*max(0,-strike)+.062*max(0,strike)
         + .151*max(0,angleFoot) - .067*min(0,angleFoot);
       const down = hip - ankle;
-      const reach = Math.sqrt(down*down+z*z);
-      const bend = Math.acos(min(1, reach/.862));
+      const legReach = Math.sqrt(down*down+z*z);
+      const bend = Math.acos(min(1, legReach/.862));
       const angle = -atan2(z, down);
       const thigh = angle-bend, shin = angle+bend;
-      const length = max(.431,reach*.5);
+      const length = max(.431,legReach*.5);
       const knee = hip-length*cos(thigh), kneeZ = -length*sin(thigh);
       pose(upper, root, x, hip, 0, thigh);
       pose(lower, root, x, knee, kneeZ, shin);
@@ -747,18 +844,32 @@ function makeRig(group, count, studyCount) {
         put(underFoot, root,0x120f15,x,.014+tread,footZ+.052+.131*angleFoot,
           .187*weight,1,.347*weight,0,footYaw);
       }
-      if (near) {
+      if (player) {
+        // Futsal shorts, knee, calf, team socks and low-cut boots.
+        put(tube,upper,pants,0,-.122,0,.096*build,.339,.105);
+        if(near)put(box,upper,a.trim,s*.085*build,-.132,0,.013,.284,.028,0,0,s*.056);
+        put(tube,upper,skin,0,-.355,0,.066,.186,.069);
+        put(sphere,lower,skin,0,-.004,.005,.059,.061,.067);
+        put(tube,lower,skin,0,-.074,0,.055,.147,.06);
+        put(tube,lower,a.socks,0,-.272,0,.057,.326,.059);
+        put(tube,lower,a.trim,0,-.123,0,.059,.019,.061);
+        if(near){
+          put(form.toe,foot,shoes,0,0,0,1,1,1);
+          put(form.sole,foot,0x252d37,0,0,0,1,1,1);
+          put(box,foot,0xeeeeee,s*.051,-.037,.051,.006,.022,.078,.31);
+        }else put(simple,foot,shoes,0,-.033,.045,.058,.054,.131,.096);
+      } else if (near) {
         const leg = armWidth*(a.jacket ? 1.056 : 1);
-        put(form.thigh,upper,pants,0,0,0,leg,1,leg);
+        put(form.thigh,upper,grad ? top : pants,0,0,0,leg,1,leg);
         put(form.shin,lower,pants,0,0,0,leg,1,leg);
         put(form.toe,foot,shoes,0,0,0,1,1,1);
-        put(form.sole,foot,0xe1ddd2,0,0,0,1,1,1);
-        if (close) {
+        put(form.sole,foot,a.teacher ? 0x1c1716 : 0xe1ddd2,0,0,0,1,1,1);
+        if (close && !a.teacher) {
           for (let i=0;i<4;i++) put(box, foot,0xeae6da,0,.026-i*.008,.055+i*.014,.059,.006,.006,.474,.12*s);
           put(box,foot,0xbdc4be,.051*s,-.037,.045,.004,.014,.064,-.319,.014*s);
         }
       } else {
-        put(tube, upper, pants,0,-.195,0,.085*build,.501,.096);
+        put(tube, upper, grad ? top : pants,0,-.195,0,.085*build,.501,.096);
         put(tube, lower, pants,0,-.201,0,.064*build,.449,.073);
         put(simple, foot, shoes,0,-.033,.045,.058,.054,.131,.096);
       }
@@ -766,20 +877,28 @@ function makeRig(group, count, studyCount) {
       // Arms counter-rotate against the stride, with an inward bend at the
       // elbow while checking a phone or talking to another student.
       const phone = a.phone && s === -1;
-      const gesture = a.social && s===1 ? smooth(sin(time*1.05),-.12,.66) : 0;
+      const gesture = a.social && !a.stage && s===1 ? smooth(sin(time*1.05),-.12,.66) : 0;
       const swingArm = cos(phaseAngle-.405)*walk;
-      const arm = phone ? -.403 : .102-(.34+.038*rest)*s*swingArm+.053*sin(time*1.9)*idle-.314*gesture;
-      const elbow = phone ? -1.938 : -.241-.203*max(0,s*swingArm)-gesture*(1.245+.24*sin(time*5.2));
-      const sleeve = a.jacket ? top : skin;
+      const arm = player ? .31-.23*guard-.69*s*swingArm : phone ? -.403 : .102-(.34+.038*rest)*s*swingArm+.053*sin(time*1.9)*idle-.314*gesture;
+      const elbow = player ? -.53-.65*sprint+.43*abs(dive) : phone ? -1.938 : -.241-.203*max(0,s*swingArm)-gesture*(1.245+.24*sin(time*5.2));
+      const sleeve = grad || a.jacket ? top : skin;
+      const spread = player ? .21+.46*guard+.72*abs(kick)+.98*abs(dive)+2.12*a.celebrate : .129+.124*gesture;
       if (seated) seatedArm(a,s,time,rest,writing);
+      else if(reach)receiveDiploma(a,s);
       else {
-        pose(upper,chest,.171*s*build,.435,0,arm,0,s*(.129+.124*gesture));
+        pose(upper,chest,.171*s*build,.435,0,arm,0,s*spread);
         pose(lower,upper,0,-.296,0,elbow,-s*(phone ? .56 : .133),-.099*s);
       }
+      if(grad){
+        put(tube,lower,trim,0,-.201,0,.084,.046,.087);
+        put(tube,lower,0xe0af49,0,-.228,0,.081,.009,.084);
+      }
+      if(a.keeper)put(sphere,lower,0xe5f144,0,-.318,0,.061,.113,.066);
       if (near) {
-        if (a.jacket) {
-          put(form.jacketArm,upper,top,0,0,0,armWidth,1,armWidth);
-          put(form.jacketCuff,lower,top,0,0,0,armWidth,1,armWidth);
+        if (grad || a.jacket) {
+          const width = armWidth*(grad ? 1.23 : 1);
+          put(form.jacketArm,upper,top,0,0,0,width,1,width);
+          put(form.jacketCuff,lower,top,0,0,0,grad ? 1.43 : width,1,grad ? 1.43 : width);
         } else {
           put(form.sleeve, upper,top,0,0,0,armWidth,1,armWidth);
           const radius = armWidth*.96;
@@ -787,11 +906,11 @@ function makeRig(group, count, studyCount) {
           put(form.forearm, lower,sleeve,0,0,0,radius,1,radius);
           put(limb,upper,a.trim,0,-.158,0,.075*armWidth,.009,.083*armWidth);
         }
-        if (a.jacket || a.watch && s===1) {
+        if (!grad && (a.jacket || a.watch && s===1)) {
           put(limb,lower,a.watch && s===1 ? 0x222435 : top,0,-.233,0,.045,.037,.05);
           if (a.watch && s===1) put(rounded,lower,0x313643,.039,-.234,0,.009,.022,.022);
         }
-        if (!seated) pose(hand,lower,0,0,0,0,phone ? .808 : -.158*s);
+        if (!seated && !reach) pose(hand,lower,0,0,0,0,phone ? .808 : -.158*s);
         put(form.hand,hand,skin,0,0,0,.965,1,1);
         put(rounded,hand,skin,-.019*s,-.302,.036,.013,.036,.014,-.237,-s*.27,-s*.302);
         for (let j=0;j<4;j++) {
@@ -810,8 +929,8 @@ function makeRig(group, count, studyCount) {
         }
       } else {
         put(tube,upper,top,0,-.062,0,.076,.211,.081);
-        put(tube,upper,sleeve,0,-.224,0,.054,.17,.058);
-        put(tube,lower,sleeve,0,-.124,0,.049,.266,.05);
+        put(tube,upper,sleeve,0,-.224,0,grad?.083:.054,.17,grad?.088:.058);
+        put(tube,lower,sleeve,0,-.124,0,grad?.076:.049,.266,grad?.08:.05);
         if (!far) {
           put(simple,upper,top,0,.019,0,.073,.054,.075);
           put(simple,lower,skin,0,-.303,.01,.029,.074,.04);
@@ -1019,7 +1138,7 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
       a.z = z - radius * cos(a.yaw);
     }
   }
-  if (occupants.some(a=>a.x>290)) {
+  if (occupants.some(a=>!a.event && a.x>290)) {
     // Reserve an independent random sequence for the dormitory extension.
     const saved=state;
     state=861777;
@@ -1027,11 +1146,20 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
     state=saved;
   }
   const outdoorCount = people.length;
-  let studyCount = 0;
-  for (const anchor of occupants) {
+  let studyCount = 0, graduateCount = 0;
+  // Keep the seeded appearance of permanent occupants independent of
+  // temporary groups appended inside individual rooms.
+  for (const anchor of [...occupants.filter(a=>!a.event),...occupants.filter(a=>a.event)]) {
     const a = person();
-    a.indoor = true;
-    a.dorm = anchor.x > 290;
+    a.anchor=anchor;
+    a.event=anchor.event;
+    a.stage=anchor.stage;
+    a.teacher=anchor.teacher;
+    a.ceremonial=a.event==='graduation' || anchor.seated && !anchor.study &&
+      abs(anchor.x+71.9)<13 && abs(anchor.z+155)<22;
+    if(a.ceremonial) ++graduateCount;
+    a.indoor = !a.event || a.stage || anchor.seated || anchor.indoor===true;
+    a.dorm = a.indoor && anchor.x > 290;
     a.x = anchor.x;
     a.z = anchor.z;
     a.yaw = anchor.yaw ?? 0;
@@ -1043,6 +1171,11 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
     a.social = !a.seated;
     a.phone = false;
     a.pack = null;
+    if (a.stage) {
+      a.size = .947 + .064*rand();
+      a.stride = 1.13;
+      if(a.teacher){a.pants=0x222530;a.shoes=0x211c18;}
+    }
     if (a.study) {
       ++studyCount;
       a.laptop = (studyCount%3)===1 || (studyCount%3)===0 && rand()>.68;
@@ -1056,7 +1189,9 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
       a.pants = pick([0x1c2841,0x222730,0x27364c,0x273345,0x27262b]);
     }
   }
-  const rig = makeRig(group, people.length, studyCount);
+  const crowdEnd=people.length;
+  const players=Array.from({length:10},()=>person());
+  const rig = makeRig(group, people.length, studyCount,graduateCount);
   // Include ceiling bounce on people inside while preserving night lighting
   // on the street. The entire campus shares one draw pool for each part.
   for(const mat of new Set(group.children.map(o=>o.material))){
@@ -1080,10 +1215,11 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
     };
     mat.customProgramCacheKey=()=>cache+'-room-light';
   }
+  const match=buildMatch(group,players,shadowGeometry(),red);
   const sphere = new THREE.Sphere(new THREE.Vector3(), 1.46);
   const frustum = new THREE.Frustum(), view = new THREE.Matrix4();
   const active = [];
-  function update(t, night, camera, hr = 12) {
+  function update(t, night, camera, hr = 12, events={}) {
     const busy = smooth(hr, 5.4, 7.4) * (1 - smooth(hr, 17.1, 22.6));
     const density = .15 + .85 * busy;
     // Evening footfall lasts longer next to the dorms and sports fields.
@@ -1128,7 +1264,16 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
         a.x += cos(a.yaw) * a.dodge;
         a.z -= sin(a.yaw) * a.dodge;
         if(a.east)clearDormEdges(a);
-        else clearForecourt(a);
+        else {
+          clearForecourt(a);
+          // Leave the mobile sculpture and the graduating group space for
+          // photos, and rejoin the main path south of the plaza.
+          if(abs(a.z+260)<6&&a.x>4.8&&a.x<13.4){
+            const u=1-smooth(abs(a.z+260),1.35,6);
+            const border=events.graduation?11.1:9.15;
+            a.x+=(a.x<7.36?min(a.x,5.45)-a.x:max(border,a.x)-a.x)*u;
+          }
+        }
       }
       a.floor = c1Floor(a.x,a.z);
       sphere.center.set(a.x, .96+a.floor, a.z);
@@ -1137,15 +1282,30 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
     }
     // Indoor poses are independent of the outdoor crowd solver. Keep the
     // visible readers in place while the user changes the simulated hour.
-    for (let i=outdoorCount;i<people.length;i++) {
+    for (let i=outdoorCount;i<crowdEnd;i++) {
       const a=people[i];
+      if(a.event && (!events[a.event] || a.anchor.active===false)) continue;
+      a.graduate = a.ceremonial && events.graduation;
+      if(a.stage) {
+        const ref=a.anchor;
+        a.x=ref.x; a.z=ref.z; a.floor=ref.y-.1; a.yaw=ref.yaw;
+        a.reach=ref.reach||0;
+        a.walk=ref.walk||0;
+        a.cycle=ref.cycle||0;
+      }
       if (a.dorm && abs(camera.position.y-(a.floor+1.775))>1.98) continue;
       sphere.center.set(a.x, a.floor + (a.seated ? .87 : .96), a.z);
       const squared=camera.position.distanceToSquared(sphere.center);
-      if (squared > (a.dorm ? 225 : 784) || !frustum.intersectsSphere(sphere)) continue;
+      if (squared > (a.dorm ? 225 : a.graduate || a.event ? 1764 : 784) || !frustum.intersectsSphere(sphere)) continue;
       rig.draw(a,t,Math.sqrt(squared));
+    }
+    const inRange=camera.position.distanceToSquared(match.center)<150*150;
+    match.update(t,events.match,inRange);
+    if(events.match && inRange)for(const a of players) {
+      sphere.center.set(a.x,.96,a.z);
+      if(frustum.intersectsSphere(sphere))rig.draw(a,t,camera.position.distanceTo(sphere.center));
     }
     rig.commit();
   }
-  return { group, update };
+  return { group, update, score:match.score };
 }

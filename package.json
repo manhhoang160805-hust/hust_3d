@@ -1,6 +1,6 @@
 {
   "name": "hust-3d",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "scripts": { "build": "node build.mjs", "test": "node --test tests/campus.test.mjs tests/interiors.test.mjs" },

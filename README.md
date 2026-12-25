@@ -6,6 +6,29 @@ Từ sân C1, bước lên bậc đá, đi xuyên sảnh rồi ra vườn hoa. C
 
 **[Tải dự án dạng ZIP](https://github.com/manhhoang160805-hust/hust_3d/archive/refs/heads/main.zip)**, giải nén rồi mở `index.html` bằng Chrome hoặc Edge có WebGL 2. Cũng có thể vào [index.html](index.html), chọn **Download raw file** trên GitHub và mở riêng tệp đó. Mã, Three.js, chất liệu và bản đồ đều nằm trong tệp. Ứng dụng chạy ngoại tuyến. Lần mở đầu tiên có thể mất vài chục giây để dựng hình và biên dịch shader.
 
+## Dấu ấn Bách khoa
+
+Chọn **Dấu ấn BK** ở thanh trên cùng hoặc nhấn **phím cách** để mở bốn hành trình với 14 điểm ghé. Khi dùng điện thoại, chạm biểu tượng dấu trang màu đỏ. Mỗi hành trình đặt lại giờ trong mô hình. Các sự kiện là hoạt cảnh minh họa, có thể xem lại vào bất kỳ ngày nào. Để đồng bộ lại, chọn **đồng hồ → Giờ Hà Nội**.
+
+| [Ngày tốt nghiệp · Hội trường C2](gallery/stories/hall.jpg) | [Chụp ảnh trước nhà C1](gallery/stories/heart.jpg) |
+| --- | --- |
+| ![Sinh viên dự lễ tại C2](gallery/stories/hall.jpg) | ![Tượng I ♥ BK và nhóm sinh viên mặc lễ phục](gallery/stories/heart.jpg) |
+| [HUST Robot Arena](gallery/stories/robots.jpg) | [Bóng đá sinh viên](gallery/stories/game.jpg) |
+| ![Hai đội robot thi đấu tại quảng trường thư viện](gallery/stories/robots.jpg) | ![Hai đội thi đấu ở sân ký túc xá](gallery/stories/game.jpg) |
+| [Cầu thang đỏ nhà C9](gallery/stories/red.jpg) | [Hoa súng Hồ Tiền](gallery/stories/pond.jpg) |
+| ![Thang ngoài trời nhà C9](gallery/stories/red.jpg) | ![Hoa súng vào buổi sáng](gallery/stories/pond.jpg) |
+
+| Giờ bắt đầu hành trình | Hoạt động |
+| --- | --- |
+| **07:15** · Những góc thân quen | Từ [cổng Parabol](gallery/stories/gate.jpg) tới [đường Tình Yêu](gallery/stories/lane.jpg). Dùng **E** ngồi ghế, lên [tầng 4 C9](gallery/stories/climb.jpg) bằng thang đỏ rồi ghé Hồ Tiền. |
+| **08:30** · Ngày tốt nghiệp | Dự lễ từ hàng ghế C2, chọn chặng [Nhận bằng lưu niệm](gallery/stories/award.jpg), nhấn **E** để nhận bìa bằng và xem lời chúc trên màn hình. Tới tượng I ♥ BK, nhấn **E** hoặc **X** để chụp ảnh. Cảnh lễ hoạt động từ 08:00 đến 11:30. |
+| **10:15** · HUST Robot Arena | Nhấn **E** xem robot giữ vòng tròn, chờ hết giờ để thi đấu lại. Sau đó tới sảnh thư viện, đi thang máy lên phòng đọc 411. Sân robot xuất hiện từ 09:00 đến 12:30. |
+| **17:15** · Chiều ở ký túc xá | Theo dõi trận bóng 5 người mỗi đội và tỷ số ngay cạnh sân, rồi ghé B10. Cầu thủ thi đấu từ 16:30 đến 20:30. |
+
+- Bấm **[** và **]** hoặc dùng các nút chuyển chặng. **M** mở bản đồ có thứ tự các điểm dừng. Nét đứt mô tả thứ tự, không tính đường đi thực tế. Bạn cũng có thể chọn thẳng một điểm trong bảng **Dấu ấn BK**.
+- **X** hoặc biểu tượng máy ảnh lấy khung hình 3D hiện tại, bỏ nút điều khiển và thêm tên nơi chụp cùng giờ trong cảnh. Nhấn **Lưu ảnh** để tải JPEG. Ảnh được tạo tại máy. Khi mở lại trang, bộ đếm điểm đã ghé bắt đầu lại.
+- Các hoạt cảnh tham khảo [những địa danh đặc trưng do thư viện giới thiệu](https://library.hust.edu.vn/vi/node/826), [lễ tốt nghiệp tại C2](https://hust.edu.vn/vi/news/hoat-dong-chung/ngay-tot-nghiep-va-su-khoi-dau-moi-655892.html) và [HUST Robot Arena 2022](https://sme.hust.edu.vn/vi/news/tin-bai/hust-robot-arena-2022-tran-chien-cuoi-cung-283.html). Giờ thi đấu, tỷ số, đội chơi và số người được mô phỏng.
+
 ## Khu ký túc xá
 
 Nhấn **8** để xem khu nội trú từ trên cao. Chọn **Đi bộ** để bắt đầu trước cửa B10. Mở bản đồ bằng **M** để đến sân bóng hoặc một trong ba nhà ở. Mô hình có 11 khối ký túc xá theo nhãn trên bản đồ, trong đó có 26 phòng vào được ở B6, B9 và B10.
@@ -99,6 +122,9 @@ Dùng Node.js 24 để chạy `npm test` hoặc `node --test tests/campus.test.m
 | `src/dorm-buildings.js`, `dorm-furniture.js`, `lift.js` | Khối nhà ở, phòng, đồ dùng, cầu thang bộ và cabin thư viện |
 | `src/navigation.js`, `floorplan.js` | Chọn sàn, kiểm tra lối đi, tương tác và vẽ sơ đồ tại chỗ |
 | `src/people.js`, `mobility.js` | Nhân vật, dáng đi, trang phục, xe máy và ô tô |
+| `src/experiences.js`, `journeys.js` | Lịch mô phỏng, chặng tham quan, ghi nhận điểm đến và ảnh kỷ niệm |
+| `src/ceremony.js`, `c1-memories.js`, `robot-arena.js`, `football.js` | Hoạt cảnh tốt nghiệp, tượng I ♥ BK, robot và bóng đá |
+| `src/red-stairs.js`, `lake-garden.js` | Độ cao của thang C9, lá và hoa súng, liễu ven hồ |
 | `src/app.js`, `ui.js`, `shell.html`, `style.css` | Camera, bản đồ, đồng hồ và giao diện |
 | `src/kit.js`, `vendor/`, `assets/` | Hình học dùng chung, Three.js r180, ảnh thu nhỏ và vật liệu từ Poly Haven |
 

@@ -259,3 +259,92 @@ kbd{font:600 12px "Segoe UI",sans-serif;border-radius:6px;border:1px solid #fff5
   #doorways button{padding:6px 3px}
   #roomList{max-height:42dvh}
 }
+
+#stories{height:43px;border-radius:24px;background:#ad1830e8;border:1px solid #ffffff48;padding:0 17px;box-shadow:0 3px 13px #68091a33;color:white}
+#stories:hover,#savePhoto:hover{background:#dc203a}
+#agenda{width:min(92vw,784px);max-height:91dvh;padding:24px 26px;scrollbar-width:thin}
+#agenda h2{font-size:27px;line-height:1.23}
+#agenda h3{font-size:15px;margin:0}
+#agenda .spread small{font-size:10px;color:#ffbfac;font-weight:700;letter-spacing:2px}
+#agenda p{margin:9px 0 0;color:#d7e0e9;font-size:13px}
+#routeList{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 20px}
+#routeList button{isolation:isolate;position:relative;overflow:hidden;height:clamp(122px,19dvh,176px);border-radius:14px;border:1px solid #ffffff44;align-items:flex-end;text-align:left;justify-content:flex-start;white-space:normal;background:#112c41}
+#routeList button:hover{border-color:#ffdbbf}
+#routeList button:before,#routeList img{content:'';position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .4s}
+#routeList button:before{background:linear-gradient(180deg,#10213222,#11233600 22%,#06152277 50%,#040b17f5);z-index:-1}
+#routeList button:hover img{transform:scale(1.05)}
+#routeList span{padding:0 12px 14px}
+#routeList b{display:block;font-size:19px;letter-spacing:-.4px;line-height:1.24}
+#routeList small{display:block;font-size:12px;font-weight:400;color:#ffffffdd;margin-top:5px}
+#routeList time,#routeList i{position:absolute;top:12px;background:#091525ba;border-radius:16px;padding:4px 10px;font-size:12px}
+#routeList time{left:12px;color:#fff6df}
+#routeList i{right:12px;padding:4px}
+#stampCount{color:#f8c39f;font-size:13px}
+#stops{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0}
+#stops button{padding:6px 11px;border-radius:18px;background:#f1f6ff0a;border:1px solid #f1f6ff29;font-size:12px}
+#stops button:hover{background:#f1f6ff22}
+#stops .visited{border-color:#80ceb788;background:#296a5757}
+#stops .visited:before{content:'✓';color:#a1f5d1}
+#routeBar{position:absolute;z-index:1;right:var(--pad);top:calc(max(22px,3.4vh) + 60px);border-radius:14px;padding:5px;display:flex;align-items:center;background:#0a1826db}
+#routeBar button{border-radius:9px;padding:5px 7px;height:43px}
+#routeBar #routeNext{gap:12px;text-align:left;font-size:14px}
+#routeBar small{display:block;font-size:10px;font-weight:500;color:#ffcfaf;letter-spacing:1px}
+#routeBar button:disabled{opacity:.3}
+#routeBar svg{width:16px}
+#routeEnd{border-left:1px solid #fff2}
+#souvenir{width:min(90vw,840px);padding:20px}
+#postcard{border-radius:8px;display:block;margin:16px auto;max-width:100%;max-height:62dvh}
+#photoTitle{color:#d5dbe0;padding-right:12px}
+#savePhoto{display:flex;gap:9px;white-space:nowrap;background:#bd1e33;font-weight:600;border-radius:25px;padding:9px 17px;text-decoration:none}
+.clean #routeBar{display:none}
+@media(max-width:760px){
+ #stories{width:37px;height:37px;padding:0}#stories span{display:none}
+ #agenda{padding:16px}#agenda h2{font-size:23px}
+ #routeList{grid-template-columns:1fr;gap:9px}
+ #routeList button{height:132px}#routeList b{font-size:17px}
+ #routeBar{top:66px}
+ #routeBar button{height:36px;padding:3px 5px}
+ #routeBar #routeNext{font-size:12px;gap:5px}
+ #routeBar small{font-size:9px}
+ #stampCount{font-size:11px}
+}
+@media(max-width:520px) and (orientation:portrait){
+ #routeBar{top:auto;bottom:132px;right:14px}
+ .walking #walkPad{bottom:136px!important}
+ #interact{bottom:198px;max-width:calc(100vw - 172px);white-space:normal;padding:8px 11px;font-size:12px}
+ #routeBar #routeNext b{display:block;max-width:112px;white-space:normal;line-height:1.2}
+ #routeBar{padding:3px}
+ #routeBar button{height:44px;padding:2px 3px}
+ #routeBar svg{width:14px}
+}
+@media(max-width:393px){
+ #guide{display:none}
+ .brand strong{font-size:15px}
+}
+@media(max-height:540px){
+ #routeBar{top:61px}
+ #tools{top:54%}
+ .walking #tools{top:53%}
+ #routeBar button{height:32px}
+ #routeBar #routeNext{font-size:12px}
+}
+
+#mapJourney:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#mapJourney button{font-size:12px;border:1px solid #ffd19078;padding:5px 10px;border-radius:20px}
+#mapJourney [aria-current=true]{background:#ffd190;color:#152031}
+
+#storyHelp{color:#ffd597;text-decoration:underline}
+#savePhoto:not([href]){opacity:.45;pointer-events:none}
+@media(max-width:520px) and (orientation:portrait){
+  #routeBar{max-width:calc(100vw - 174px)}
+  #routeBar #routeNext{min-width:0}
+  #routeBar #routeNext span{min-width:0}
+  #routeBar #routeNext small{letter-spacing:0;font-size:8px}
+  #routeBar #routeNext b{font-size:11px}
+  #routeBar #routeNext svg{display:none}
+}
+@media(max-width:360px){
+  #routeBar{right:7px;max-width:calc(100vw - 162px)}
+  #routeBar #routeNext small{font-size:7px}
+  #interact{font-size:11px}
+}

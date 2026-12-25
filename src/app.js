@@ -1,3 +1,5 @@
+import {journeys} from './journeys.js';
+import {eventsAt,around} from './experiences.js';
 import {floorPlan} from './floorplan.js';
 import {navigation} from './navigation.js';
 import {c1Floor} from './levels.js';
@@ -35,7 +37,19 @@ async function start(){
   let index=0,flight=null,walk=false,touring=false,tourAge=0,moving=null,yaw=0,pitch=0;
   let ratio=1,lastFrame=0,slow=0,fast=0,frames=0,elapsed=0,walkPhase=0;
   const keys=new Set();
-  const clockTick=clock(),updateMap=maps(visit,go);
+  const clockTick=clock();
+  let hour=clockTick(0),events=eventsAt(hour);
+  const guide=journeys(world,routeImages,(point,v)=>{
+    if(v!==null){
+      hour=clockTick.set(v);events=eventsAt(hour);
+      world.arena.reset();
+      world.arena.setActive(events.arena);nav.byId.c2.ceremony(events.graduation,elapsed);
+    }
+    index=point.index;
+    const spot=camera.aspect<.79&&point.portrait?point.portrait:point.spot;
+    enter(spot,point.upper,point.floor,true);
+  },()=>{tour(false);keys.clear();velocity.set(0,0);destinations()});
+  const updateMap=maps(visit,go,guide);
   const cards=places.map(([name,short],i)=>{
     const node=document.createElement('button');node.title=name+' ('+(i+1)+')';
     node.innerHTML='<img draggable="false" alt="" src="'+previews[i]+'"><span>'+short+'</span>';
@@ -87,6 +101,7 @@ async function start(){
     button('tour',state?'pause':'play',state?'Dừng lại':'Tham quan');
   }
   function visit(i,keep=false,immediate=false){
+    guide.close();
     if(!keep)tour(false);
     if(walk){mode(false);immediate=true}
     const pos=vec(...places[i][3]),target=vec(...places[i][4]);
@@ -120,7 +135,8 @@ async function start(){
     [11,-269,11,-222],[114.95,30.65,114.95,52,.06],[71.8,95,7,83],[-96.5,-10.16,-122,-11],
     [13,-114,13,-165],[225.38,-9.1,225.4,-35,.078],[18,-193,13,-130],[468,-52.1,468,-40,.21]
   ];
-  function enter(spot,high=false,startY=.1){
+  function enter(spot,high=false,startY=.1,onRoute=false){
+    if(!onRoute)guide.close();
     cancel();destinations();mode(true);upper=high;
     const [x,z,a,b,tilt=.012]=spot;
     const height=nav.sample(x,z,upper,startY);
@@ -190,15 +206,16 @@ async function start(){
     const badge=$('rideStatus');
     badge.hidden=!status||!!nav.byId.lobby.elevator.rider(x,z);
     if(badge.textContent!==status)badge.textContent=status;
+    const outdoors=location?null:around(x,z,events,world);
     const byHall=Math.abs(x+51)<12&&Math.abs(z+155)<15;
-    const label=location?.title||(byHall?'Lối vào Hội trường C2':places[index][0]);
-    const zone=(location?.detail||places[index][2]).toLocaleUpperCase('vi');
+    const label=outdoors?.[0]||(location?.id==='c2'&&events.graduation?'Lễ tốt nghiệp':location?.title)||(byHall?'Lối vào Hội trường C2':places[index][0]);
+    const zone=(outdoors?.[1]||location?.detail||places[index][2]).toLocaleUpperCase('vi');
     if(label!==heading||$('zone').textContent!==zone){
       heading=label;
       $('name').textContent=label;
       $('zone').textContent=zone;
     }
-    action=seat?{label:'Đứng lên'}:nav.interaction(x,z,upper,anchor);
+    action=seat?{label:'Đứng lên'}:guide.action(x,z,events)||nav.interaction(x,z,upper,anchor);
     $('interact').hidden=!action;
     if(action&&$('verb').textContent!==action.label)$('verb').textContent=action.label;
   }
@@ -280,6 +297,7 @@ async function start(){
   };
   $('home').onclick=()=>visit(index);
   $('unhide').onclick=()=>document.body.classList.remove('clean');
+  $('storyHelp').onclick=()=>{$('agenda').close();$('guide').click()};
   $('guide').onclick=()=>{$('guidebox').showModal();tour(false)};
   $('mini').onclick=$('mapOpen').onclick=()=>{$('mapbox').showModal();tour(false)};
   document.querySelectorAll('dialog').forEach(d=>{
@@ -307,6 +325,10 @@ async function start(){
     if(walk&&/^(Key[WASD]|Arrow|Shift)/.test(e.code)){keys.add(e.code);e.preventDefault()}
     if(e.repeat)return;
     switch(e.code){
+      case 'Space':if(!e.target.closest('button,input')){e.preventDefault();guide.open()}break;
+      case 'KeyX':guide.capture();break;
+      case 'BracketLeft':guide.move(-1);break;
+      case 'BracketRight':guide.move(1);break;
       case 'KeyN':if(!$('planToggle').hidden)$('planToggle').click();break;
       case 'KeyI':$('rooms').click();break;
       case 'KeyE':interact();break;
@@ -328,9 +350,27 @@ async function start(){
   window.addEventListener('blur',()=>{keys.clear();velocity.set(0,0)});
   visit(0,false,true);
   function frame(now){
+    // The opaque panels use a static backdrop. While one is open, avoid
+    // rendering the full campus behind it or advancing timed interactions.
+    if(frames>0&&document.querySelector('dialog[open]')){
+      if($('mapbox').open)updateMap(camera,index,walk);
+      lastFrame=now;keys.clear();requestAnimationFrame(frame);return;
+    }
     const realDt=lastFrame?Math.min(.55,(now-lastFrame)/1000):0;
     const dt=Math.min(.105,realDt);
     lastFrame=now;elapsed+=Math.min(realDt,.14);
+    const previous=events;
+    hour=clockTick(realDt);events=eventsAt(hour);
+    if(walk&&previous.arena!==events.arena){
+      world.arena.setActive(events.arena);
+      const p=camera.position;
+      if(world.arena.blocked(p.x,p.z))enter(world.arena.spot,false,.1,true);
+    }
+    if(previous.graduation!==events.graduation){
+      const p=camera.position,room=nav.byId.c2;
+      room.ceremony(events.graduation,elapsed);
+      if(walk&&events.graduation&&Math.hypot(p.x+68.2,p.z+169.8)<2&&room.sample(p.x,p.z)===false)enter(room.diplomaSpot,false,.1,true);
+    }
     if(flight)fly(realDt);
     else if(walk)walking(dt);
     else{
@@ -349,7 +389,8 @@ async function start(){
       controls.target.y=clamp(controls.target.y,.6,68);camera.position.y=Math.max(1.53,camera.position.y);
       camera.lookAt(controls.target);
     }
-    world.render(elapsed,clockTick(realDt),camera,controls.target);
+    world.render(elapsed,hour,camera,controls.target,events);
+    guide.after(stage,hour,upper,camera.position);
     if($('mapbox').open||document.body.classList.contains('places-open'))updateMap(camera,index,walk);
     plan(walk,camera.position,yaw,upper,anchor);
     if(frames===0)$('loading').hidden=true;

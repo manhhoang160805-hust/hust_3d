@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {canvas, texture} from './kit.js';
+import {graduation} from './ceremony.js';
 
 // Local origin: the cross aisle of C2. Positive x points to the open east
 // entrance. The room arrangement is estimated from event and handover photos.
@@ -272,6 +273,7 @@ export function buildC2Interior(scene) {
     }
     indices.push(start,start+1,start+2,start,start+2,start+3);
   }
+  const audience=[];
   let seatIndex=0;
   for(const z of rows){
     const base=rise(z);
@@ -291,6 +293,7 @@ export function buildC2Interior(scene) {
         if(i===0)box(x-.286,base+.54,z,.061,.302,.408,'#d09956','wood');
         if(occupied.has(seatIndex))people.push({x:X+x,y:Y+base,z:Z+z-.05,yaw:Math.PI,seated:true,study:false,seatHeight:.513});
         else if(i===0 || i===n-1)seats.push({x:X+x,y:Y+base,z:Z+z-.05,yaw:Math.PI});
+        else audience.push([x,base,z-.05]);
         seatIndex++;
       }
     }
@@ -478,7 +481,8 @@ export function buildC2Interior(scene) {
   }
   const screen=texture(display);
   box(1.28,4.09,-18.48,8.59,4.37,.22,charcoal);
-  plaque(1.28,4.09,-18.36,8.4,4.2,0,screen);
+  const panel=plaque(1.28,4.09,-18.36,8.4,4.2,0,screen);
+  const event=graduation(room,panel,people,audience);
 
   // C2 meeting room, reached through the same ground-floor corridor. Its
   // proportions and relationship to the main hall are illustrative.
@@ -567,6 +571,7 @@ export function buildC2Interior(scene) {
     // of seats on distant views of the campus.
     room.visible=dx>-20 && dx<60 && Math.abs(dz)<48 && camera.position.y<17;
     if(!room.visible)return;
+    event.draw(camera);
     let index=0;
     for(const [x,z] of fans)for(let arm=0;arm<3;arm++){
       const yaw=t*2.48+arm*2*Math.PI/3+x*.44;
@@ -582,5 +587,9 @@ export function buildC2Interior(scene) {
     }
   }
   return {id:'c2',name:'Hội trường C2',floor:'Tầng 1',
-    spawn:[X,Z,X,Z-18.44,.086],sample:auditoriumMap,people,seats,update};
+    spawn:[X,Z,X,Z-18.44,.086],people,seats,update,
+    eventSpot:[X,Z,X+.9,Z-16.65,.103],
+    diplomaSpot:[X+3.6,Z-13.6,X+1.28,Z-18.4,.17],
+    ceremony:event.toggle,eventAction:event.action,
+    sample(x,z){return event.obstacle(x,z)?false:auditoriumMap(x,z)}};
 }

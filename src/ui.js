@@ -4,6 +4,9 @@ import {canvas} from './kit.js';
 import {places} from './world.js';
 export const $=id=>document.getElementById(id);
 const icons={
+  badge:'M4 3h16v18l-8-5-8 5zM12 6v6M9 9h6',
+  camera:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+  save:'M12 3v12M7 10l5 5 5-5M4 16v5h16v-5',
   room:'M3 21h18M5 21V4l10-2v19M15 5h4v16M11 12h.7',
   sun:'<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.45 1.45m11.1 11.1L19 19M5 19l1.45-1.45m11.1-11.1L19 5"/>',
   moon:'<path d="M20.8 14.3A9 9 0 119.7 3.2a7.8 7.8 0 0011.1 11.1Z"/>',
@@ -28,7 +31,7 @@ export function icon(k){
 export function button(id,k,label){$(id).innerHTML='<i>'+icon(k)+'</i>'+label}
 document.querySelectorAll('[data-i]').forEach(n=>n.innerHTML=icon(n.dataset.i));
 
-export function maps(visit,go){
+export function maps(visit,go,guide){
   const c=canvas(1440,960),mini=$('smallMap').getContext('2d'),big=$('bigMap').getContext('2d');
   const toMap=(x,z)=>[(x+184)*2,(z+316)*2];
   c.scale(2,2);c.translate(184,316);c.fillStyle='#223742';c.fillRect(-184,-316,720,480);
@@ -72,10 +75,10 @@ export function maps(visit,go){
   return (cam,i,walk)=>{
     const x=cam.position.x,z=cam.position.z;
     const angle=Math.atan2(-cam.matrixWorld.elements[8],cam.matrixWorld.elements[10]);
-    const key=[Math.round(x),Math.round(z),Math.round(angle*32),i,walk].join('.');
+    const key=[Math.round(x),Math.round(z),Math.round(angle*32),i,walk,guide.mapId].join('.');
     if(last===key)return;last=key;
     const [px,pz]=toMap(...(walk?[x,z]:places[i][5]));
-    big.drawImage(c.canvas,0,0);
+    big.drawImage(c.canvas,0,0);guide.trace(big,toMap);
     pins.forEach((n,j)=>n.classList.toggle('active',i===j));
     const cx=Math.min(1168,Math.max(272,px)),cy=Math.min(785,Math.max(176,pz));
     mini.drawImage(c.canvas,cx-272,cy-176,544,352,0,0,480,312);
@@ -106,7 +109,7 @@ export function clock(){
   $('live').onclick=()=>{$('summer').checked=false;set(0,true)};
   $('summer').onchange=()=>set(hour);
   document.querySelectorAll('[data-time]').forEach(el=>el.onclick=()=>set(+el.dataset.time));
-  return dt=>{
+  function tick(dt){
     if(live)hour=(Date.now()/3600000+7)%24;
     if(cycle)hour=(hour+dt*.5)%24;
     const mins=Math.round(hour*60)%1440;
@@ -118,5 +121,7 @@ export function clock(){
       $('solar').innerHTML=icon(hour>=6&&hour<18?'sun':'moon');
     }
     return hour;
-  };
+  }
+  tick.set=v=>{set(v);toggle(false);return tick(0)};
+  return tick;
 }

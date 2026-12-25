@@ -20,6 +20,7 @@
       <div><strong>Bách khoa Hà Nội</strong><small>KHUÔN VIÊN 3D</small></div>
     </div>
     <nav aria-label="Chế độ hiển thị">
+      <button id="stories" title="Dấu ấn Bách khoa (Dấu cách)" aria-label="Dấu ấn Bách khoa"><i data-i="badge"></i><span>Dấu ấn BK</span></button>
       <button class="glass" id="clock" aria-label="Điều chỉnh thời gian" aria-expanded="false"><i id="solar" data-i="sun"></i><b id="hh">--:--</b><span id="status">Giờ Hà Nội</span><i data-i="down"></i></button>
       <button id="guide" class="round glass" title="Hướng dẫn" aria-label="Hướng dẫn"><i data-i="help"></i></button>
       <button id="screen" class="round glass" title="Toàn màn hình" aria-label="Toàn màn hình"><i data-i="expand"></i></button>
@@ -34,6 +35,7 @@
     <button id="cycle"><i data-i="play"></i>Tua nhanh một ngày</button>
   </aside>
   <aside id="tools" aria-label="Camera">
+    <button class="glass round" id="photo" title="Chụp ảnh (X)" aria-label="Chụp ảnh"><i data-i="camera"></i></button>
     <button class="glass round" id="home" title="Đặt lại góc nhìn (R)" aria-label="Đặt lại góc nhìn"><i data-i="focus"></i></button>
     <div class="glass paired"><button title="Phóng to" aria-label="Phóng to" id="plus"><i data-i="plus"></i></button><button title="Thu nhỏ" aria-label="Thu nhỏ" id="minus"><i data-i="minus"></i></button></div>
     <button class="glass round" id="mapOpen" title="Bản đồ (M)" aria-label="Bản đồ"><i data-i="map"></i></button>
@@ -64,6 +66,24 @@
   </aside>
   <output id="rideStatus" class="glass" aria-live="polite" hidden></output>
   <button id="interact" class="glass" hidden><kbd>E</kbd><span id="verb"></span></button>
+  <aside id="routeBar" class="glass" hidden>
+    <button id="routeBack" aria-label="Điểm trước" title="Điểm trước"><i data-i="left"></i></button>
+    <button id="routeNext"><span><small id="routeCount"></small><b id="nextPlace"></b></span><i data-i="right"></i></button>
+    <button id="routeEnd" aria-label="Dừng hành trình" title="Dừng hành trình"><i data-i="x"></i></button>
+  </aside>
+  <dialog id="agenda" class="glass">
+    <div class="spread"><div><small>MỘT NGÀY Ở HUST</small><h2>Dấu ấn Bách khoa</h2></div><button class="close" aria-label="Đóng"><i data-i="x"></i></button></div>
+    <p>Chọn hành trình để đến giờ và địa điểm trong cảnh. Các sự kiện dùng lịch mô phỏng.</p>
+    <div id="routeList"></div>
+    <div class="spread"><h3>Đến thẳng một điểm</h3><span id="stampCount"></span></div>
+    <div id="stops"></div>
+    <p>Nhấn E để tương tác và X để chụp ảnh. Dùng đồng hồ để trở về giờ Hà Nội. <button id="storyHelp">Hướng dẫn</button></p>
+  </dialog>
+  <dialog id="souvenir" class="glass">
+    <div class="spread"><h2>Ảnh kỷ niệm</h2><button class="close" aria-label="Đóng"><i data-i="x"></i></button></div>
+    <canvas id="postcard" aria-label="Ảnh chụp góc nhìn 3D"></canvas>
+    <div class="spread"><span id="photoTitle"></span><a id="savePhoto" download="bach-khoa.jpg"><i data-i="save"></i>Lưu ảnh</a></div>
+  </dialog>
   <dialog id="inside" class="glass">
     <div class="spread"><h2>Khám phá bên trong</h2><button class="close" aria-label="Đóng"><i data-i="x"></i></button></div>
     <div id="doorways"><span>Đi từ cửa chính</span></div>
@@ -84,6 +104,7 @@
       <div><i data-i="walk"></i><span>Chọn Đi bộ, kéo để nhìn quanh, dùng WASD hoặc phím mũi tên để đi. Giữ Shift để đi nhanh. Esc để thoát.</span></div>
       <div><i data-i="room"></i><span>I mở danh sách phòng và chỉnh tầm mắt. N bật sơ đồ tầng. Đến gần ghế trống hoặc thang máy, nhấn E để sử dụng. Nhấn E lần nữa để đứng lên.</span></div>
       <div><i data-i="room"></i><span>K vào B10, O vào B9, Y vào B6. U đến chân cầu thang B10. Mở sơ đồ tầng để đi đến hành lang. V đến thang máy thư viện. Nhấn E gọi thang, bước vào rồi nhấn E chọn tầng. Dùng S để lùi ra.</span></div>
+      <div><i data-i="badge"></i><span>Nhấn phím cách để xem Dấu ấn BK, chọn hành trình và chuyển điểm bằng dấu [ hoặc ]. X để chụp ảnh kỷ niệm.</span></div>
       <div><i data-i="play"></i><span>Chọn Tham quan để đi qua sảnh C1 và xem 8 điểm. Nhấn C để tự đi từ bậc thềm C1. Dùng phím 1–8 để đến nhanh từng điểm.</span></div>
       <div><i data-i="sun"></i><span>Đồng hồ theo giờ Hà Nội. Nhấn đồng hồ để đổi giờ và xem cảnh sáng, chiều hoặc đêm.</span></div>
       <div><i data-i="focus"></i><span>R đặt lại góc nhìn · M mở bản đồ · H ẩn hoặc hiện giao diện · F toàn màn hình.</span></div>
@@ -93,12 +114,13 @@
   <dialog id="mapbox" class="glass">
     <div class="spread"><h2>Bản đồ khuôn viên</h2><button class="close" aria-label="Đóng"><i data-i="x"></i></button></div>
     <div id="mapWrap"><canvas id="bigMap" width="1440" height="960" aria-label="Sơ đồ các khu nhà"></canvas></div>
+    <div id="mapJourney" aria-label="Các chặng trong hành trình"></div>
     <div id="mapRooms"><span>Ký túc xá</span></div>
-    <p>Chọn một điểm trên bản đồ để đến đó. &nbsp; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>
+    <p>Chọn một điểm để đến đó. Nét đứt nối các chặng theo thứ tự tham quan. &nbsp; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>
   </dialog>
   <section id="loading"><div class="loader"></div><b>Đang dựng khuôn viên…</b></section>
 </main>
-<script>const interiors=/* interiors */, previews=/* previews */, surfaceMaps=/* surface maps */;</script>
+<script>const routeImages=/* journeys */, interiors=/* interiors */, previews=/* previews */, surfaceMaps=/* surface maps */;</script>
 <script>/* application */</script>
 <!-- /* license */ -->
 </body>

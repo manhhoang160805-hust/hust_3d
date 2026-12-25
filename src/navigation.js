@@ -58,7 +58,7 @@ export function navigation(world){
       const y=room.sample(x,z,anchor);
       if(typeof y!=='number')return false;
       for(const person of room.people){
-        if(!person.seated && Math.abs((person.y??y)-y)<1.1 && (x-person.x)**2+(z-person.z)**2<.44**2)return false;
+        if((!person.event||person.active)&&!person.seated && Math.abs((person.y??y)-y)<1.1 && (x-person.x)**2+(z-person.z)**2<.44**2)return false;
       }
       return y;
     }
@@ -71,10 +71,11 @@ export function navigation(world){
     if(Math.abs(d-2.4)<.58&&[-8.65,-3.3,2.53,10.21].some(a=>Math.abs(q-a)<.58))return false;
     if(x>-72&&x<94&&q>-9.65&&q<11.53)return d<6.3 ? .1+c1Floor(x,z) : false;
     if(q>11.53&&q<19.98&&d<13.4)return d<6.6||q>13.35&&d<12.3 ? .1+c1Floor(x,z) : false;
-    if(z<-230&&d<6.6)return .1+c1Floor(x,z);
+    if(z<-230&&z>-258&&d<6.6)return .1+c1Floor(x,z);
     if(x>79&&x<157&&z>35&&z<89)return false;
     if(x>98&&x<138&&z>31&&z<36)return false;
     if(Math.abs(x-118)<4&&Math.abs(z-17)<1.1)return false;
+    if(world.arena?.blocked(x,z))return false;
     const nearby=cells.get(cell(x)*128+cell(z));
     if(nearby)for(const blocked of nearby)if(blocked(x,z))return false;
     return .1+c1Floor(x,z);
@@ -93,6 +94,7 @@ export function navigation(world){
       return landmarks[1];
     }
     if(room===byId.c2&&x< -60.42&&z> -133.65)return landmarks[5];
+    if(room?.id==='c9')return {id:'c9',title:room.detail(x,z,anchor),detail:'Nhà C9'};
     if(room?.story){
       const item=landmarks.find(m=>m.id===room.id);
       return {...item,title:room.detail(x,z,anchor),detail:'Ký túc xá · '+room.id.toUpperCase()};
@@ -103,7 +105,12 @@ export function navigation(world){
   }
   function interaction(x,z,upper=false,anchor=.1){
     const room=zone(x,z,upper,anchor);
-    if(!room)return null;
+    if(!room){
+      const robot=world.arena?.interaction(x,z);
+      if(robot)return robot;
+      const bench=world.benches?.find(s=>Math.hypot(s.x-x,s.z-z)<1.55);
+      return bench?{label:'Ngồi ghế đá',seat:bench}:null;
+    }
     const lift=room.elevator?.interaction(x,z,upper);
     if(lift)return lift;
     let nearest=1.46,seat;

@@ -1,5 +1,18 @@
 # Từ kho Astra đến mô hình Bách khoa Hà Nội
 
+## Dấu ấn Bách khoa và sự kiện trong mô hình
+
+Các sự kiện được ghép vào cùng một ngày giả lập để người xem khám phá. Giờ bắt đầu, số nhân vật, chuyển động, diễn biến và kết quả là tham số của ứng dụng. Khi chọn **Giờ Hà Nội**, chương trình dùng giờ hiện tại trên thiết bị để chọn cảnh theo các khung đó.
+
+| Mốc tham khảo | Cách thể hiện |
+| --- | --- |
+| [Thư viện HUST giới thiệu các góc đặc trưng](https://library.hust.edu.vn/vi/node/826) | Đường đôi gần C9 có hai hàng ghế. Thang ngoài nhà C9 có lan can đỏ. Hồ Tiền có hoa súng và liễu. Kích thước các vế thang và mật độ hoa được ước dựng. |
+| [Ảnh HAW Hamburg chụp trước C1](https://www.haw-hamburg.de/fileadmin/International/Bilder/HaMoNee/HUST_Visit_May22_01.png) | Dựng chữ I, trái tim, B và K thành khối trên bệ bánh xe. Vị trí đặt lệch trục chính để giữ lối qua sảnh. Cờ, lẵng hoa trang trí và nhóm chụp ảnh do ứng dụng tạo. |
+| [Lễ trao bằng tại C2](https://hust.edu.vn/vi/news/hoat-dong-chung/ngay-tot-nghiep-va-su-khoi-dau-moi-655892.html) và [đợt tháng 5 năm 2026](https://scls.hust.edu.vn/vi/news/dao-tao-cong-tac-sinh-vien/hon-2-900-sinh-vien-bach-khoa-ha-noi-nhan-bang-tot-nghiep-dot-thang-5-660.html) | Tham khảo lễ phục và bố cục sân khấu. Người trong mô hình là nhân vật hư cấu. Bìa kỷ niệm và bảng chúc mừng chỉ xuất hiện trong hoạt cảnh. |
+| [HUST Robot Arena 2022 tại quảng trường thư viện](https://sme.hust.edu.vn/vi/news/tin-bai/hust-robot-arena-2022-tran-chien-cuoi-cung-283.html) | Sân nhỏ với hai robot tự dựng, giữ vòng tròn để ghi điểm. Màu đội, luật, thời lượng và kết quả đều do dự án đặt. |
+| [HUST giới thiệu sân bóng cỏ nhân tạo](https://ts.hust.edu.vn/tin-tuc/10-ly-do-chon-dai-hoc-bach-khoa-ha-noi) và [bản đồ khu B](https://www.openstreetmap.org/#map=19/21.00577/105.84686) | Dùng sân phía tây để diễn hoạt trận giao lưu 5 người mỗi bên. Tỉ số tính từ thời gian mô phỏng và kịch bản chuyền, sút, cứu bóng. |
+
+Sơ đồ nối các điểm bằng nét đứt theo thứ tự hành trình. Có thể đến thẳng từng điểm hoặc đi bộ tự do. Trạng thái các điểm đã ghé nằm trong bộ nhớ của phiên mở trang. Chức năng ảnh kỷ niệm chỉ lấy khung hình từ canvas 3D, thêm nhãn địa điểm và giờ trong cảnh, tạo JPEG cục bộ khi người xem yêu cầu.
 ## Kho GitHub cung cấp gì?
 
 Khảo sát [flowith-ai/awesome-gpt-6.3-astra tại 1dd424d](https://github.com/flowith-ai/awesome-gpt-6.3-astra/tree/1dd424d66cb6e52defe51ad000e5717389ca0492) bằng README, INSIGHTS, chỉ mục llms.txt, hai ghi chú kỹ thuật và dữ liệu trong `data/cases.jsonl`. Bản tải về có 2.896 mục, trong đó 191 mục gắn thẻ Three.js. Kho tổng hợp bài đăng, liên kết, ghi chú và một số hướng dẫn. Hai mục về tái hiện trường đại học bên dưới chỉ có ghi chú của tác giả. Không có mô hình HUST có sẵn trong các mục đó.

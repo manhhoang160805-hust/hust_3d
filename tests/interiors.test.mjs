@@ -34,11 +34,19 @@ const trunks=[];
 const plant=(x,z)=>trunks.push([x,z]);
 const east=dormCampus(scene,()=>{},{tree:plant,palm:()=>{},coords:trunks});
 buildTraffic(scene,east.obstacles);
-const nav=navigation({rooms,treeTrunks:trunks,obstacles:dorm.obstacles.concat(east.obstacles)});
+const {arena}=await import('../src/robot-arena.js');
+const {memories}=await import('../src/c1-memories.js');
+const {redStairs}=await import('../src/red-stairs.js');
+const {experiences,eventsAt}=await import('../src/experiences.js');
+const {buildMatch}=await import('../src/football.js');
+rooms.push(redStairs());
+const world={rooms,treeTrunks:trunks,arena:arena(scene),memories:memories(scene)};
+world.obstacles=dorm.obstacles.concat(east.obstacles,world.memories.obstacles);
+const nav=navigation(world);
 function line(...path){
   let prev;
   for(let i=1;i<path.length;i++){
-    const [x,z]=path[i-1], dx=path[i][0]-x,dz=path[i][1]-z,n=Math.ceil(Math.hypot(dx,dz)/.045);
+    const [x,z]=path[i-1], dx=path[i][0]-x,dz=path[i][1]-z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.045));
     for(let j=0;j<=n;j++){
       const u=x+dx*j/n,v=z+dz*j/n;
       const h=nav.sample(u,v,false,prev);
@@ -179,4 +187,68 @@ test('Tất cả mô hình có tọa độ và ma trận hữu hạn',()=>{
     assert.ok(node.matrixWorld.elements.every(Number.isFinite),node.name);
     if(node.isInstancedMesh)assert.ok(node.instanceMatrix.array.every(Number.isFinite),node.name);
   });
+});
+
+test('C9 · đi liên tục từ sân qua ba cặp thang, quay lại và xuống sân',()=>{
+  const path=[[-35.55,-87.6],[-35.55,-90.52]];
+  for(let i=0;i<3;i++)path.push([-29.53,-90.52],[-29.53,-93.02],[-35.55,-93.02],[-35.55,-90.52]);
+  line(...path,...path.slice().reverse());
+  assert.equal(nav.sample(-31.3,-91.8,false,1.5),false);
+  assert.equal(nav.sample(-35,-89.6,false,4.49),false);
+});
+test('Bốn hành trình có điểm xuất phát hợp lệ và đồng hồ đồng nhất',()=>{
+  const {routes,byId}=experiences(world);
+  assert.equal(routes.length,4);
+  assert.equal(new Set(routes.flatMap(r=>r.ids)).size,14);
+  const camera=new PerspectiveCamera();
+  for(const r of routes){
+    const state=eventsAt(r.time);
+    if(r.event)assert.ok(state[r.event]);
+    nav.byId.c2.ceremony(state.graduation,12);
+    world.arena.update(12,0,camera,state.arena);
+    for(const id of r.ids){
+      const p=byId[id];
+      for(const [x,z] of [p.spot,p.portrait].filter(Boolean)){
+        assert.ok(Number.isFinite(nav.sample(x,z,p.upper,p.floor)),id);
+      }
+    }
+  }
+  assert.equal(eventsAt(11.5).graduation,false);
+  assert.equal(eventsAt(12.5).arena,false);
+  assert.equal(eventsAt(20.5).match,false);
+});
+test('Nhận bằng, chờ lượt tiếp theo và trả lại sân khấu khi hết lễ',()=>{
+  const room=nav.byId.c2,[x,z]=room.diplomaSpot;
+  room.ceremony(true,13);
+  room.eventAction(x,z).activate();
+  assert.equal(room.eventAction(x,z),null);
+  room.ceremony(true,22);
+  assert.ok(room.eventAction(x,z));
+  room.ceremony(false,24);
+  assert.equal(room.eventAction(x,z),null);
+});
+test('Khu robot chặn lối lúc thi đấu, kết thúc và khởi động lại được',()=>{
+  const r=world.arena,cam=new PerspectiveCamera();
+  cam.position.set(118,1.72,5.63);
+  r.update(30,0,cam,true);
+  assert.equal(nav.sample(118,10.8),false);
+  nav.interaction(...r.spot.slice(0,2)).activate();
+  r.update(40,0,cam,true);
+  assert.equal(r.interaction(118,5.63),null);
+  r.update(49,0,cam,true);
+  assert.ok(r.interaction(118,5.63));
+  r.update(50,0,cam,false);
+  assert.equal(nav.sample(118,10.8),.1);
+});
+test('Bóng đá 5 người · bàn thắng, tỉ số khi đi xa và kết thúc trận',()=>{
+  const team=Array.from({length:10},()=>({size:1}));
+  const game=buildMatch(new Scene(),team,undefined,0xd5002c);
+  game.update(500,true,true);
+  assert.equal(game.score(),'0 – 0');
+  game.update(515,true,false);
+  assert.equal(game.score(),'1 – 0');
+  game.update(515,true,true);
+  for(const a of team)assert.ok(a.x>374&&a.x<402&&a.z> -105&&a.z< -65);
+  game.update(517,false,true);
+  assert.equal(game.score(),'0 – 0');
 });
