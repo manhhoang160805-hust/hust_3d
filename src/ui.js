@@ -1,3 +1,4 @@
+import {parcels,area} from './site-boundaries.js';
 import {dorms,eastRoads,eastBuildings,courts} from './dorm-data.js';
 import {blocks,lake,grass,roads} from './map-data.js';
 import {canvas} from './kit.js';
@@ -31,6 +32,67 @@ export function icon(k){
 export function button(id,k,label){$(id).innerHTML='<i>'+icon(k)+'</i>'+label}
 document.querySelectorAll('[data-i]').forEach(n=>n.innerHTML=icon(n.dataset.i));
 
+// A second extent fits the non-contiguous grounds southeast of the walkable
+// model. Keep the scale and the marker in this map's own metre grid.
+const siteScale=1.24;
+const fullPoint=(x,z)=>[(x+184)*siteScale,(z+326)*siteScale];
+function siteMap(){
+  const c=canvas(1440,960);
+  c.fillStyle='#182e39';c.fillRect(0,0,1440,960);
+  c.save();c.scale(siteScale,siteScale);c.translate(184,326);
+  function shape(poly,fill,stroke,width=1.8){
+    c.beginPath();
+    poly.forEach(([x,z],i)=>i?c.lineTo(x,z):c.moveTo(x,z));
+    if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+    if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+  }
+  for(let x=-100;x<930;x+=100)shape([[x,-326],[x,455]],null,'#233f49',1);
+  for(let z=-300;z<460;z+=100)shape([[-184,z],[980,z]],null,'#233f49',1);
+  for(const [points,w] of [[[[-166,164],[-166,-297],[283,-297]],19],[[[276,-293],[275,156]],16]]){
+    shape(points,null,'#38505c',w);
+  }
+  const groups=['Giảng đường C, D và hồ','Khu B','Thể thao','Các khu khác'];
+  const colors=['#70d0b2','#fac17e','#8ebaff','#c3a5e8'],sums=[0,0,0,0];
+  parcels.forEach(({poly},i)=>{
+    const k=i<1?0:i<4?1:i<6?2:3;
+    sums[k]+=area(poly);
+    shape(poly,colors[k]+'46',colors[k],2);
+  });
+  for(const b of blocks)shape(b[6],'#a7c8c2');
+  for(const b of dorms)shape(b[6],'#efd2ae');
+  for(const [,poly] of eastBuildings)shape(poly,'#998776');
+  for(const [,poly] of courts)shape(poly,'#508871');
+  shape(lake,'#4d9dc1');
+  c.restore();
+  const ha=n=>(n/10000).toLocaleString('vi-VN',{maximumFractionDigits:2})+' ha';
+  const text=(name,x,y,color='#eff5f6',font='600 26px Segoe UI')=>{
+    c.fillStyle=color;c.font=font;c.fillText(name,x,y);
+  };
+  const label=(name,x,z)=>{
+    const [u,v]=fullPoint(x,z);
+    c.font='600 24px Segoe UI';
+    const w=c.measureText(name).width;
+    c.fillStyle='#10232ef5';c.beginPath();c.roundRect(u-w/2-13,v-21,w+26,42,11);c.fill();
+    text(name,u-w/2,v+8,'#fff',c.font);
+  };
+  label('C1',9,-225);label('Hồ Tiền',31,88);label('B8',320,-26);
+  label('B10',472,-36);label('C7',216,-73);label('Thư viện',118,55);
+  label('Sân vận động',517,308);label('Nhà thi đấu',381,215);
+  text('KHUÔN VIÊN',1045,103,'#87afa9','700 24px Segoe UI');
+  text(ha(sums.reduce((a,b)=>a+b)),1045,175,'#fff','700 56px Segoe UI');
+  groups.forEach((name,i)=>{
+    const y=250+i*115;
+    c.fillStyle=colors[i];c.fillRect(1045,y-18,18,18);
+    text(name,1078,y);text(ha(sums[i]),1078,y+44,colors[i],'700 32px Segoe UI');
+  });
+  c.fillStyle='#d5e3eb';c.fillRect(66,863,100*siteScale,5);
+  for(const i of [0,1])c.fillRect(66+100*i*siteScale-2,850,4,18);
+  text('100 m',213,872);
+  text('Diện tích ước tính theo 11 đường bao',65,758);
+  text('© OpenStreetMap contributors',65,799,'#9cb8c2');
+  return c.canvas;
+}
+
 export function maps(visit,go,guide){
   const c=canvas(1440,960),mini=$('smallMap').getContext('2d'),big=$('bigMap').getContext('2d');
   const toMap=(x,z)=>[(x+184)*2,(z+316)*2];
@@ -39,17 +101,24 @@ export function maps(visit,go,guide){
     c.beginPath();points.forEach(([x,z],i)=>i?c.lineTo(x,z):c.moveTo(x,z));
     if(width){c.lineWidth=width;c.strokeStyle=color;c.stroke()}else{c.fillStyle=color;c.fill()}
   }
+  for(const {poly} of parcels)draw(poly,'#2f4b50');
   for(const p of grass)draw(p,'#34544d');
   for(const p of roads)draw(p,'#4a626b',4.1);
   for(const [,, , , , ,p] of blocks)draw(p,'#92a8ad');
   for(const [width,p] of eastRoads)draw(p,'#4a626b',width);
   for(const [,p] of courts)draw(p,'#36705a');
   for(const [,p] of eastBuildings)draw(p,'#698690');
-  for(const [name,,,,,,p] of dorms)draw(p,['B6','B9','B10'].includes(name)?'#ffd399':'#9eb7c0');
+  for(const [name,,,,,,p] of dorms)draw(p,['B6','B8','B9','B10'].includes(name)?'#ffd399':'#9eb7c0');
   draw([[275.6,-300],[275.6,170]],'#526a73',16);
   draw(lake,'#408eac');
   draw([[-166,170],[-166,-300],[292,-300]],'#526a73',19);
   draw([[-166,170],[-166,-300],[292,-300]],'#233745',1);
+  for(const {poly} of parcels)draw([...poly,poly[0]],'#87c7a7',1);
+  c.save();
+  c.fillStyle='#142834';c.fillRect(363,109,155,38);
+  c.font='600 11px Segoe UI';c.fillStyle='#ddede9';c.fillText('Khuôn viên ≈ 26 ha',375,124);
+  draw([[375,132],[375,137],[425,137],[425,132]],'#d3eae2',1.7);
+  c.fillText('50 m',433,140);c.restore();
   c.textAlign='center';c.textBaseline='middle';c.font='600 8px Segoe UI';
   c.fillStyle='#d2deda';c.fillText('Đ Ạ I    C Ồ    V I Ệ T',32,-300);
   c.save();c.translate(-166,-155);c.rotate(-Math.PI/2);c.fillText('G I Ả I    P H Ó N G',0,0);c.restore();
@@ -65,26 +134,36 @@ export function maps(visit,go,guide){
     b.textContent=p[1];b.title=p[0];b.onclick=()=>{$('mapbox').close();visit(i)};
     $('mapWrap').append(b);return b;
   });
-  for(const id of ['b6','b9','b10','sport']){
+  for(const id of ['b8','b6','b9','b10','sport']){
     const b=document.createElement('button');
     b.textContent=id==='sport'?'Sân bóng':'Vào '+id.toUpperCase();
     b.onclick=()=>{$('mapbox').close();go(id)};
     $('mapRooms').append(b);
   }
-  let last='';
+  let last='',full=false,overview;
+  const toggle=$('siteToggle');
+  toggle.onclick=()=>{
+    full=!full;
+    if(full)overview??=siteMap();
+    toggle.setAttribute('aria-pressed',String(full));
+    toggle.textContent=full?'Bản đồ 3D':'Xem 26 ha';
+    pins.forEach(b=>b.hidden=full);
+    $('mapHelp').textContent=full?'Sơ đồ gồm cả các khu ở phía đông nam ngoài vùng đi bộ.':'Chọn một điểm để đến đó. Nét đứt nối các chặng theo thứ tự tham quan.';
+    last='';
+  };
   return (cam,i,walk)=>{
     const x=cam.position.x,z=cam.position.z;
     const angle=Math.atan2(-cam.matrixWorld.elements[8],cam.matrixWorld.elements[10]);
     const key=[Math.round(x),Math.round(z),Math.round(angle*32),i,walk,guide.mapId].join('.');
     if(last===key)return;last=key;
     const [px,pz]=toMap(...(walk?[x,z]:places[i][5]));
-    big.drawImage(c.canvas,0,0);guide.trace(big,toMap);
+    big.drawImage(full?overview:c.canvas,0,0);guide.trace(big,full?fullPoint:toMap);
     pins.forEach((n,j)=>n.classList.toggle('active',i===j));
     const cx=Math.min(1168,Math.max(272,px)),cy=Math.min(785,Math.max(176,pz));
     mini.drawImage(c.canvas,cx-272,cy-176,544,352,0,0,480,312);
     mini.save();mini.translate((px-cx)*480/544+240,(pz-cy)*312/352+156);mini.rotate(angle);
     drawMarker(mini);mini.restore();
-    if(walk){big.save();big.translate(px,pz);big.rotate(angle);drawMarker(big);big.restore()}
+    if(walk){big.save();big.translate(...(full?fullPoint(x,z):[px,pz]));big.rotate(angle);drawMarker(big);big.restore()}
   };
 }
 function drawMarker(ctx){

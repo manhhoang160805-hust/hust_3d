@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {canvas, texture} from './kit.js';
+import {buildB8} from './b8.js';
 import {dorms} from './dorm-data.js';
 import {furnishDorm} from './dorm-furniture.js';
 
@@ -581,7 +582,8 @@ export function buildDormBuildings(scene){
       exteriorBlock(name,470.5,-178.1,41.6,10,n);
       exteriorBlock(name,496.4,-170,24.6,10.2,n,1);
     }else if(name==='B8'){
-      exteriorBlock(name,311,-25,43.6,9.6,n);
+      const b8=buildB8(scene);
+      rooms.push(b8);updaters.push(b8.tick);
       exteriorBlock(name,337.75,-31.9,25.5,9.6,n,1);
     }else exteriorBlock(name,x,z,w,d,n);
     flush(name,x,z);

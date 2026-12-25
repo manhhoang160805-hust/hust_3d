@@ -28,14 +28,15 @@ export function experiences(world){
     stop('lift','Thang máy','Thư viện',1,[106.7,69.6,103,69.6,-.02]),
     stop('reading','Phòng đọc 411','Thư viện',1,find('reading').spawn,{upper:true}),
     stop('game','Bóng đá sinh viên','Sân ký túc xá',7,[375.4,-89,388,-82.2,-.065]),
-    stop('home','Phòng ở B10','Ký túc xá',7,find('b10').spawn)
+    stop('home','Phòng ở B10','Ký túc xá',7,find('b10').spawn),
+    stop('compact','Phòng ở B8','Ký túc xá · 36 m²',7,find('b8').spawn)
   ];
   const byId=Object.fromEntries(points.map(p=>[p.id,p]));
   const routes=[
     {name:'Những góc thân quen',time:7.25,key:'gate',ids:['gate','lane','red','climb','pond'],description:'Parabol · Đường Tình Yêu · C9 · Hồ Tiền'},
     {name:'Ngày tốt nghiệp',time:8.5,key:'hall',event:'graduation',ids:['hall','diploma','heart'],description:'Dự lễ ở C2 · Nhận bằng · Chụp ảnh ở C1'},
     {name:'HUST Robot Arena',time:10.25,key:'robots',event:'arena',ids:['robots','atrium','lift','reading'],description:'Đấu trường robot · Thư viện Tạ Quang Bửu'},
-    {name:'Chiều ở ký túc xá',time:17.25,key:'game',event:'match',ids:['game','home'],description:'Xem bóng đá · Ghé phòng B10'}
+    {name:'Chiều ở ký túc xá',time:17.25,key:'game',event:'match',ids:['game','home','compact'],description:'Xem bóng đá · Ghé B10 và B8'}
   ];
   return {routes,points,byId};
 }

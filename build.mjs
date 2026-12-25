@@ -17,7 +17,7 @@ if(process.env.ESBUILD_BINARY){
 }
 const read=f=>fs.readFileSync(f,'utf8');
 const previews=Array.from({length:8},(_,i)=>'data:image/jpeg;base64,'+fs.readFileSync('assets/'+i+'.jpg').toString('base64'));
-const interiors=['c7','hanh-lang','sanh','411','c2','hoi-thao','c1','lift','b10','b9','b6','thang-bo'].map(id=>
+const interiors=['c7','hanh-lang','sanh','411','c2','hoi-thao','c1','lift','b10','b9','b6','thang-bo','b8'].map(id=>
   'data:image/jpeg;base64,'+fs.readFileSync('assets/rooms/'+id+'.jpg').toString('base64'));
 const routeImages=['gate','hall','robots','game'].map(id=>'data:image/jpeg;base64,'+fs.readFileSync('assets/stories/'+id+'.jpg').toString('base64'));
 const photos=Object.fromEntries(fs.readdirSync('assets/materials').filter(f=>f.endsWith('.jpg')).map(f=>[

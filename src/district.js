@@ -245,7 +245,10 @@ export function district(B,scene){
   for(let x=-250;x<376;x+=11.4){
     for(const z of [-378,-356,192,217,240])city(x,z,9+rnd()*1.77,18,7+rnd()*19);
   }
-  for(let z=-272;z<-206;z+=17)for(let x=150;x<281;x+=8.8)city(x,z,8.19,14,10+rnd()*14);
+  // Keep the street fronts outside the NE property line and its pavement.
+  for(let z=-272;z<-206;z+=17)for(let x=150;x<281;x+=8.8){
+    if(z<.545*(x-160.9)-233&&x<262)city(x,z,8.19,14,10+rnd()*14);
+  }
   for(let x=299;x<546;x+=9.2){
     if(x<435||x>470)city(x,-216,8.8,18,9+rnd()*15,0);
     city(x,115,8.8,17,9+rnd()*17,pi);

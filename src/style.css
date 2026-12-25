@@ -94,6 +94,12 @@ dialog p{color:#c1cbd2;font-size:12px;line-height:1.6}
 .guidebody div{display:flex;gap:14px;align-items:flex-start;font-size:14px;line-height:1.5}
 .guidebody div i{margin-top:3px;color:#ff9097}
 #mapbox{width:min(94vw,106vh,960px);padding:20px}
+#siteToggle{font-size:13px;margin:0 10px 0 auto;border-radius:16px;background:#3f6765;padding:7px 12px}
+#siteToggle:hover,#siteToggle[aria-pressed=true]{background:#ad2434}
+@media(max-width:490px){
+  #mapbox h2{font-size:16px}
+  #siteToggle{font-size:12px;margin-right:5px;padding:7px 9px}
+}
 #mapWrap{position:relative;margin:14px 0}
 #bigMap{display:block;width:100%;border-radius:12px}
 .mapPin{position:absolute;transform:translate(-50%,-50%);background:#172330ed;border:1px solid #ffffff4d;border-radius:15px;font-size:12px;padding:5px 9px;box-shadow:0 1px 6px #0004}
@@ -196,6 +202,16 @@ kbd{font:600 12px "Segoe UI",sans-serif;border-radius:6px;border:1px solid #fff5
 
 #planWrap{position:absolute;top:calc(max(22px,3.4vh) + 65px);left:var(--pad);pointer-events:none}
 #planToggle{padding:8px 14px;border-radius:22px;font-size:13px}
+#b8Views{display:grid;grid-template-columns:1fr 1fr;width:min(206px,33vh);padding:4px;border-radius:13px;margin-top:5px;gap:4px}
+#b8Views button{background:#ffffff10;border-radius:10px;padding:7px 2px;font-size:12px}
+#b8Views button:hover{background:#bf2737}
+@media(max-width:720px){#b8Views{width:164px}}
+@media(max-height:510px){
+ #planWrap:has(#b8Views:not([hidden])){display:grid;grid-template-columns:32vh 160px;gap:4px}
+ #planWrap #b8Views{width:160px;align-self:end}
+ #planWrap #plan{grid-row:2/4;margin:0}
+ #planWrap #floorLinks{grid-column:2;max-width:160px;align-self:start;margin:0}
+}
 #planToggle svg{width:17px}
 #plan{background:#14202fea;display:block;margin-top:9px;width:min(206px,33vh);height:auto;border-radius:14px}
 .clean #planWrap{display:none}
@@ -232,11 +248,16 @@ kbd{font:600 12px "Segoe UI",sans-serif;border-radius:6px;border:1px solid #fff5
 #rideStatus{position:absolute;top:17%;left:50%;transform:translateX(-50%);border-radius:26px;padding:10px 18px;font-size:15px;font-weight:600;pointer-events:none;white-space:nowrap}
 .clean #rideStatus{display:none}
 #roomList{max-height:min(57dvh,450px)}
-#enter-b10,#enter-b9{grid-row:1}
-#enter-b6,#enter-lift{grid-row:2}
+#enter-b8,#enter-b10{grid-row:1}
+#enter-b9,#enter-b6{grid-row:2}
+#enter-lift,#enter-stair{grid-row:3}
+.preferences input[type=range]{width:105px}
 @media(max-width:760px){
  #roomList{max-height:45dvh}
- #enter-b10{grid-row:1}#enter-b9{grid-row:2}#enter-b6{grid-row:3}#enter-lift{grid-row:4}
+ #enter-b8{grid-row:1}#enter-b10{grid-row:2}#enter-b9{grid-row:3}#enter-b6{grid-row:4}#enter-lift{grid-row:5}#enter-stair{grid-row:6}
+ .preferences{display:grid;grid-template-columns:1fr 1fr}
+ .preferences input[type=range]{width:100%}
+ .preferences label:last-child{grid-column:span 2}
  #mapbox{padding:13px}
  #mapRooms span{display:none}
  #mapRooms button{font-size:12px;padding:6px 8px}

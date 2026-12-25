@@ -40,7 +40,8 @@ const {redStairs}=await import('../src/red-stairs.js');
 const {experiences,eventsAt}=await import('../src/experiences.js');
 const {buildMatch}=await import('../src/football.js');
 rooms.push(redStairs());
-const world={rooms,treeTrunks:trunks,arena:arena(scene),memories:memories(scene)};
+const {perimeter}=await import('../src/perimeter.js');
+const world={rooms,treeTrunks:trunks,boundary:perimeter(scene,trunks),arena:arena(scene),memories:memories(scene)};
 world.obstacles=dorm.obstacles.concat(east.obstacles,world.memories.obstacles);
 const nav=navigation(world);
 function line(...path){
@@ -147,9 +148,9 @@ test('Gọi thang, qua cửa, lên tầng 4, xuống tầng 1, chặn lối khi 
   tick(135);
   assert.equal(nav.sample(104.2,z,true),false);
 });
-test('KTX · vào cả 26 phòng, quay lại hành lang, đi đủ hai vế thang theo hai chiều',()=>{
+test('B6, B9, B10 · vào cả 26 phòng, quay lại hành lang, đi đủ hai vế thang theo hai chiều',()=>{
   let total=0;
-  for(const room of dorm.rooms){
+  for(const room of dorm.rooms.filter(r=>r.id!=='b8')){
     const [X,Z0]=room.entry,Z=Z0+5;
     const offset=room.spawn[0]-X;
     const points=[[X,Z-6],[X,Z+1.48]];
@@ -173,6 +174,60 @@ test('KTX · vào cả 26 phòng, quay lại hành lang, đi đủ hai vế than
   assert.equal(total,26);
 });
 
+test('B8 · từ Trần Đại Nghĩa qua hành lang vào tám phòng, lên và xuống cả bốn tầng',()=>{
+  const r=nav.byId.b8,{X,Z,Z0,offset,width,depth}=r.plan;
+  assert.equal(width*depth,36);
+  const hall=Z-1.18;
+  const path=[[263,-3.7],[296.4,-3.4],[X,-3.4],[X,Z+5],[X,hall]],stairs=[];
+  for(let i=0;i<r.floors;i++){
+    const y=r.baseY+r.storyHeight*i;
+    for(const side of [-1,1]){
+      const x=X+side*offset;
+      assert.equal(nav.sample(x,Z0-1,false,y),y);
+      assert.match(nav.location(x,Z0-1,false,y).title,new RegExp(String((i+1)*100+(side<0?7:8))));
+      for(const [label,[a,b]] of r.viewpoints(side))assert.equal(nav.sample(a,b,false,y),y,label);
+      path.push([x,hall],[x,Z0-5.5],[x+1.43,Z0-5.5],[x,Z0-5.5],
+        [x,Z0-6.84],[x+1.43,Z0-6.84],[x,Z0-6.84],[x,hall]);
+    }
+    if(i+1===r.floors)break;
+    const flight=[[X-.94,hall],[X-.94,Z-6.12],[X+.94,Z-6.12],[X+.94,hall]];
+    path.push(...flight);stairs.push(...flight);
+  }
+  line(...path,...stairs.reverse(),[X,hall],[X,Z+5]);
+});
+test('B8 · ba giường tầng 2 + 1, ngăn tủ 2 × 4 đối diện hai buồng tắm và vệ sinh',()=>{
+  const r=nav.byId.b8,{X,Z0,offset}=r.plan,x=X+offset;
+  const hit=(u,v)=>nav.sample(x+u,Z0+v,false,r.baseY);
+  for(const [u,v] of [[-1.83,-1.3],[-1.83,-3.48],[1.83,-1.27],[1.5,-6.17],[2.08,-5.5],[2.1,-3.6],[-2.08,-6]])assert.equal(hit(u,v),false);
+  for(const v of [-.95,-2.7,-3.7,-5.5,-6.84])assert.equal(hit(0,v),r.baseY);
+  for(let i=0;i<4;i++){
+    const z=Z0-5.25-i*.58;
+    const action=()=>nav.interaction(x-.57,z,false,r.baseY);
+    assert.equal(action().label,'Mở tủ số '+(i+1));action().activate();
+    assert.equal(action().label,'Mở tủ số '+(i+5));action().activate();
+    assert.equal(action().label,'Đóng tủ');action().activate();
+  }
+  assert.equal(nav.interaction(x-1.33,Z0-6.129,false,r.baseY,Math.PI/2),null);
+  assert.match(nav.interaction(x-1.33,Z0-6.129,false,r.baseY,-Math.PI/2).label,/Mở tủ/);
+  for(const seat of r.seats)assert.equal(nav.interaction(seat.x,seat.z,false,seat.y)?.seat,seat);
+});
+test('B8 · đi tới lavabo và vòi sen, bật tắt và tự ngắt sau 10 giây',()=>{
+  const r=nav.byId.b8,{X,Z0,offset}=r.plan,x=X+offset;
+  const camera=new PerspectiveCamera();
+  camera.position.set(x,r.baseY+1.62,Z0-4);
+  r.tick(10,0,camera);
+  const tap=()=>nav.interaction(x+1.367,Z0-3.96,false,r.baseY);
+  const spray=()=>nav.interaction(x+1.42,Z0-6.84,false,r.baseY);
+  for(const [u,v] of [[1.367,-3.96],[1.42,-6.84]])assert.equal(nav.sample(x+u,Z0+v,false,r.baseY),r.baseY);
+  assert.match(tap().label,/Mở vòi/);tap().activate();
+  assert.match(spray().label,/Bật vòi/);spray().activate();
+  r.tick(19.99,.5,camera);
+  assert.match(tap().label,/Khóa vòi/);tap().activate();
+  assert.match(spray().label,/Tắt vòi/);
+  r.tick(20,1,camera);
+  assert.match(tap().label,/Mở vòi/);assert.match(spray().label,/Bật vòi/);
+});
+
 test('Qua Trần Đại Nghĩa, vào cổng và đi tới ba cửa ký túc xá',()=>{
   line([263,-3.7],[296.4,-3.4],[364.5,-2.6],[368.5,-148.4],[369.1,-173],[326,-173],[326,-167]);
   line([368.5,-148.4],[404,-147.8],[404,-118]);
@@ -185,7 +240,11 @@ test('Tất cả mô hình có tọa độ và ma trận hữu hạn',()=>{
   scene.updateMatrixWorld(true);
   scene.traverse(node=>{
     assert.ok(node.matrixWorld.elements.every(Number.isFinite),node.name);
-    if(node.isInstancedMesh)assert.ok(node.instanceMatrix.array.every(Number.isFinite),node.name);
+    if(node.isInstancedMesh){
+      const a=node.instanceMatrix.array;
+      const k=a.findIndex(n=>!Number.isFinite(n));
+      assert.equal(k,-1,[node.parent.name,node.name,node.geometry.type,node.count, k, ...a.slice(k-k%16,k-k%16+16)].join(' '));
+    }
   });
 });
 
@@ -199,7 +258,7 @@ test('C9 · đi liên tục từ sân qua ba cặp thang, quay lại và xuống
 test('Bốn hành trình có điểm xuất phát hợp lệ và đồng hồ đồng nhất',()=>{
   const {routes,byId}=experiences(world);
   assert.equal(routes.length,4);
-  assert.equal(new Set(routes.flatMap(r=>r.ids)).size,14);
+  assert.equal(new Set(routes.flatMap(r=>r.ids)).size,15);
   const camera=new PerspectiveCamera();
   for(const r of routes){
     const state=eventsAt(r.time);

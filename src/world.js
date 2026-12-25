@@ -1,3 +1,4 @@
+import {perimeter} from './perimeter.js';
 import {lakeGarden} from './lake-garden.js';
 import {memories} from './c1-memories.js';
 import {arena} from './robot-arena.js';
@@ -74,6 +75,7 @@ export function buildWorld(renderer){
   const dormGroup=new T.Group();scene.add(dormGroup);
   const dorm=buildDormBuildings(dormGroup);
   const east=dormCampus(scene,shade,tree);
+  const boundary=perimeter(scene,tree.coords);
   const staticUpdate=B.finish();
   const c2=buildC2Interior(scene);
   const rooms=[buildC7Interior(scene),c2,redStairs(),...buildLibraryInterior(scene),...dorm.rooms];
@@ -124,7 +126,7 @@ export function buildWorld(renderer){
     reflect(t,camera);
     project(scene,camera,sky.dir,night);
   }
-  return {scene,canvas,render,rooms,benches,memories:photo,arena:robot,score:people.score,
+  return {scene,canvas,render,rooms,boundary,benches,memories:photo,arena:robot,score:people.score,
     treeTrunks:tree.coords.concat(garden.trunks),obstacles:east.obstacles.concat(dorm.obstacles,photo.obstacles,
       benches.map(b=>[b.x,b.z,Math.abs(Math.cos(b.yaw))>0.5?2.05:.51,Math.abs(Math.cos(b.yaw))>0.5?.51:2.05]))};
 }

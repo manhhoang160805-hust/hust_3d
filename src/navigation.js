@@ -46,7 +46,8 @@ export function navigation(world){
     {id:'b10',key:'K',title:'Phòng 12 chỗ',detail:'Ký túc xá B10',index:7,spot:byId.b10.spawn},
     {id:'b9',key:'O',title:'Phòng 8 chỗ',detail:'Ký túc xá B9',index:7,spot:byId.b9.spawn},
     {id:'b6',key:'Y',title:'Phòng 8 chỗ',detail:'Ký túc xá B6',index:7,spot:byId.b6.spawn},
-    {id:'stair',key:'U',title:'Cầu thang',detail:'B10 · Tầng 1',index:7,spot:byId.b10.stair}
+    {id:'stair',key:'U',title:'Cầu thang',detail:'B10 · Tầng 1',index:7,spot:byId.b10.stair},
+    {id:'b8',key:'Q',title:'Phòng B8 · 36 m²',detail:'3 giường tầng · 8 tủ',index:7,spot:byId.b8.spawn}
   ];
   function zone(x,z,upper=false,anchor=.1){
     if(upper)return byId.reading;
@@ -75,7 +76,7 @@ export function navigation(world){
     if(x>79&&x<157&&z>35&&z<89)return false;
     if(x>98&&x<138&&z>31&&z<36)return false;
     if(Math.abs(x-118)<4&&Math.abs(z-17)<1.1)return false;
-    if(world.arena?.blocked(x,z))return false;
+    if(world.boundary?.blocked(x,z)||world.arena?.blocked(x,z))return false;
     const nearby=cells.get(cell(x)*128+cell(z));
     if(nearby)for(const blocked of nearby)if(blocked(x,z))return false;
     return .1+c1Floor(x,z);
@@ -103,7 +104,7 @@ export function navigation(world){
     if(Math.abs(x-11)<7&&z> -235&&z< -209)return landmarks[6];
     return null;
   }
-  function interaction(x,z,upper=false,anchor=.1){
+  function interaction(x,z,upper=false,anchor=.1,yaw){
     const room=zone(x,z,upper,anchor);
     if(!room){
       const robot=world.arena?.interaction(x,z);
@@ -111,9 +112,11 @@ export function navigation(world){
       const bench=world.benches?.find(s=>Math.hypot(s.x-x,s.z-z)<1.55);
       return bench?{label:'Ngồi ghế đá',seat:bench}:null;
     }
+    const local=room.interaction?.(x,z,yaw);
+    if(local)return local;
     const lift=room.elevator?.interaction(x,z,upper);
     if(lift)return lift;
-    let nearest=1.46,seat;
+    let nearest=room.id==='b8'?.98:1.46,seat;
     for(const item of room.seats??[]){
       if(room.story&&Math.abs(item.y-anchor)>.32)continue;
       const d=Math.hypot(x-item.x,z-item.z);

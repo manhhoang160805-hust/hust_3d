@@ -19,7 +19,7 @@ async function start(){
   const world=buildWorld(renderer);
   const nav=navigation(world);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const plan=floorPlan(nav,(room,floor)=>enter(room.hall,false,room.baseY+room.storyHeight*(floor-1)));
+  const plan=floorPlan(nav,(room,floor,spot=room.hall)=>enter(spot,false,room.baseY+room.storyHeight*(floor-1)));
   let eyeLevel=1.62;
   $('steady').checked=reduced.matches;
   $('eyeLevel').oninput=e=>{
@@ -28,7 +28,12 @@ async function start(){
   };
   const velocity=new T.Vector2();
   let upper=false,seat=null,action=null,standing=null,heading='',anchor=0;
-  const firstFov=()=>clamp(2*Math.atan(Math.tan(87*Math.PI/360)/camera.aspect)*180/Math.PI,54,78);
+  // Keep the same apparent scale on the longest edge when a phone rotates.
+  const firstFov=()=>2*Math.atan(Math.tan(Number($('viewAngle').value)*Math.PI/360)/Math.max(1,camera.aspect))*180/Math.PI;
+  $('viewAngle').oninput=e=>{
+    $('angleValue').textContent=e.target.value+'°';
+    if(walk){camera.fov=firstFov();camera.updateProjectionMatrix()}
+  };
   const controls=new OrbitControls(camera,stage);
   controls.enableDamping=true;controls.dampingFactor=.12;
   controls.minDistance=2.1;controls.maxDistance=552;
@@ -151,7 +156,7 @@ async function start(){
     ['C2',4,[-47,-155,-71.9,-155,.09]],
     ['C7',5,walkSpots[5]],
     ['Thư viện',1,walkSpots[1]],
-    ['B6',7,[326,-179.5,326,-169.1,.19]],['B10',7,walkSpots[7]],['B9',7,[404,-130,404,-119.5,.19]]
+    ['B6',7,[326,-179.5,326,-169.1,.19]],['B8',7,nav.byId.b8.entry],['B10',7,walkSpots[7]],['B9',7,[404,-130,404,-119.5,.19]]
   ];
   for(const [name,id,spot] of doorways){
     const b=document.createElement('button');
@@ -178,7 +183,8 @@ async function start(){
     const photo=interiors[i];
     el.innerHTML='<img alt="" src="'+photo+'"><span><small>'+item.detail+'</small>'+item.title+'</span><kbd>'+item.key+'</kbd>';
     el.onclick=()=>go(item.id);
-    $('roomList').append(el);
+    if(item.id==='b8')$('roomList').prepend(el);
+    else $('roomList').append(el);
   }
   $('rooms').onclick=()=>{tour(false);destinations();keys.clear();velocity.set(0,0);$('inside').showModal()};
   function interact(){
@@ -215,7 +221,7 @@ async function start(){
       $('name').textContent=label;
       $('zone').textContent=zone;
     }
-    action=seat?{label:'Đứng lên'}:guide.action(x,z,events)||nav.interaction(x,z,upper,anchor);
+    action=seat?{label:'Đứng lên'}:guide.action(x,z,events)||nav.interaction(x,z,upper,anchor,yaw);
     $('interact').hidden=!action;
     if(action&&$('verb').textContent!==action.label)$('verb').textContent=action.label;
   }
