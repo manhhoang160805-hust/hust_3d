@@ -8,7 +8,8 @@ export function photographicLens(renderer){
     type:hdr?T.HalfFloatType:T.UnsignedByteType,
     depthTexture:new T.DepthTexture(8,8,T.UnsignedIntType),
     minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,
-    samples:renderer.capabilities.maxSamples>=4?4:0
+    // Touch phones use a smaller buffer with no multisample depth resolve.
+    samples:renderer.capabilities.maxSamples>=4&&!matchMedia('(pointer:coarse) and (max-width:760px)').matches ? 4 : 0
   });
   const size=new T.Vector2(),scale=new T.Vector2(),toSun=new T.Vector3();
   const fx=new T.ShaderMaterial({

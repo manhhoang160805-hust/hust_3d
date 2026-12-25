@@ -43,6 +43,7 @@
       <div class="caption"><div class="eyebrow"><b id="current">01</b><span>/ &nbsp;07</span><em></em><span id="zone">ĐẠI CỒ VIỆT</span></div><h1 id="name">Quảng trường C1</h1></div>
       <div class="actions">
         <button id="destinations" class="glass" aria-expanded="false" aria-controls="stations">Địa điểm <i data-i="up"></i></button>
+        <button id="rooms" class="glass" title="Không gian trong nhà (I)"><i data-i="room"></i>Trong nhà</button>
         <button id="walk" class="glass"><i data-i="walk"></i>Đi bộ</button>
         <button id="tour"><i data-i="play"></i>Tham quan</button>
       </div>
@@ -54,8 +55,24 @@
         <span><i data-i="map"></i>Bản đồ</span><i data-i="corner"></i>
       </button>
     </div>
-    <div class="credit"><span id="hint"><i data-i="mouse"></i>Kéo để xoay &nbsp; · &nbsp; C vào sảnh &nbsp; · &nbsp; H ẩn giao diện</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
+    <div class="credit"><span id="hint"><i data-i="mouse"></i>Kéo để xoay &nbsp; · &nbsp; I vào các phòng &nbsp; · &nbsp; H ẩn giao diện</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
   </footer>
+  <aside id="planWrap">
+    <button id="planToggle" class="glass" aria-expanded="false" aria-controls="plan" hidden><i data-i="map"></i>Sơ đồ tầng</button>
+    <canvas class="glass" width="400" height="410" id="plan" hidden aria-label="Sơ đồ tầng và vị trí đang đứng"></canvas>
+  </aside>
+  <button id="interact" class="glass" hidden><kbd>E</kbd><span id="verb"></span></button>
+  <dialog id="inside" class="glass">
+    <div class="spread"><h2>Khám phá bên trong</h2><button class="close" aria-label="Đóng"><i data-i="x"></i></button></div>
+    <div id="doorways"><span>Đi từ cửa chính</span></div>
+    <div id="roomList"></div>
+    <div class="preferences">
+      <label for="eyeLevel">Tầm mắt <output id="levelValue">1,62 m</output></label>
+      <input type="range" id="eyeLevel" min="140" max="190" step="1" value="162">
+      <label><input id="steady" type="checkbox"> Giữ máy ổn định</label>
+    </div>
+    <p>Đi bằng WASD hoặc các nút mũi tên. Kéo để nhìn quanh. N bật sơ đồ tầng. Nhấn E khi gần ghế trống hoặc thang máy thư viện.</p>
+  </dialog>
   <div id="walkPad"><button data-key="KeyW"><i data-i="up"></i></button><button data-key="KeyA"><i data-i="left"></i></button><button data-key="KeyS"><i data-i="down"></i></button><button data-key="KeyD"><i data-i="right"></i></button></div>
   <button id="unhide" class="glass round" title="Hiện giao diện" aria-label="Hiện giao diện"><i data-i="eye"></i></button>
   <dialog id="guidebox" class="glass">
@@ -63,6 +80,7 @@
     <div class="guidebody">
       <div><i data-i="mouse"></i><span>Kéo để xoay. Cuộn hoặc chụm hai ngón để thu phóng. Kéo chuột phải để di chuyển ngang.</span></div>
       <div><i data-i="walk"></i><span>Chọn Đi bộ, kéo để nhìn quanh, dùng WASD hoặc phím mũi tên để đi. Giữ Shift để đi nhanh. Esc để thoát.</span></div>
+      <div><i data-i="room"></i><span>I mở danh sách phòng và chỉnh tầm mắt. N bật sơ đồ tầng. Đến gần ghế trống hoặc thang máy, nhấn E để sử dụng. Nhấn E lần nữa để đứng lên.</span></div>
       <div><i data-i="play"></i><span>Chọn Tham quan để đi qua sảnh C1 và xem 7 điểm. Nhấn C để tự đi từ bậc thềm C1. Dùng phím 1–7 để đến nhanh từng điểm.</span></div>
       <div><i data-i="sun"></i><span>Đồng hồ theo giờ Hà Nội. Nhấn đồng hồ để đổi giờ và xem cảnh sáng, chiều hoặc đêm.</span></div>
       <div><i data-i="focus"></i><span>R đặt lại góc nhìn · M mở bản đồ · H ẩn hoặc hiện giao diện · F toàn màn hình.</span></div>
@@ -76,7 +94,7 @@
   </dialog>
   <section id="loading"><div class="loader"></div><b>Đang dựng khuôn viên…</b></section>
 </main>
-<script>const previews=/* previews */, surfaceMaps=/* surface maps */;</script>
+<script>const interiors=/* interiors */, previews=/* previews */, surfaceMaps=/* surface maps */;</script>
 <script>/* application */</script>
 <!-- /* license */ -->
 </body>

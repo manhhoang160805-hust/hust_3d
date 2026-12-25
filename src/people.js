@@ -84,7 +84,7 @@ function painted(w, h, draw) {
   return tex;
 }
 
-function faceGeometry() {
+function faceGeometry(soft = false) {
   // The bridge, alae, eye sockets, lips, cheekbones and chin are continuous
   // with the skull. Concentrate vertices around the facial midline.
   const rows = [
@@ -99,11 +99,13 @@ function faceGeometry() {
     [93, 41, 46, -12], [101, 25, 31, -11], [105, .5, 1, -11]
   ].map(([y,w,d,z,ao]) => [y/1000,w/1000,d/1000,z/1000,ao]);
   const gaussian = (x, y) => Math.exp(-x*x - y*y);
-  return loft(rows, 42, (point, a) => {
+  return loft(rows, 50, (point, a) => {
     if (abs(a) > 1.49) return;
     const x = abs(point.x) * 1000, y = point.y * 1000;
+    point.x *= 1+(soft ? -.046 : .093)*gaussian(0,(y+74)/28);
+    point.shade *= 1-.088*gaussian((x-32)/18,y/8)-.09*gaussian((x-11)/6,(y+39)/4);
     point.z += .001 * (
-      13 * gaussian(x/8, (y+18)/24) + 16 * gaussian(x/10, (y+33)/8) +
+      13 * gaussian(x/8, (y+18)/24) + (soft?12:16) * gaussian(x/10, (y+33)/8) +
       7 * gaussian((x-11)/5, (y+36)/6) - 2 * gaussian((x-29)/16,y/10) +
       3 * gaussian((x-37)/16,(y+19)/12) + 2.5 * gaussian((x-29)/23,(y-11)/7) +
       1.1 * gaussian(x/20,(y+61)/5) + 1.6 * gaussian(x/18,(y+67)/4) +
@@ -111,7 +113,7 @@ function faceGeometry() {
   }, .67);
 }
 
-function portrait(shut) {
+function portrait(shut,soft) {
   // Coordinates are expressed in millimetres at the surface of the head.
   return painted(1024, 512, (g, random) => {
     g.fillStyle = '#f4bf9c'; g.fillRect(0,0,1024,512);
@@ -127,14 +129,18 @@ function portrait(shut) {
     }
     for (const s of sides) {
       g.save(); g.scale(s,1);
-      blend(48,25,33,20,'#c448394f');
-      blend(32,0,28,19,'#5c2c267a');
+      blend(48,25,33,20,soft?'#c4483957':'#b8463430');
+      blend(32,0,28,19,'#5c2c2668');
+      blend(43,10,19,5,'#ffefd532');
+      blend(24,9,13,4,'#b5605128');
+      blend(56,-40,44,19,'#a44f3c31');
+      blend(42,70,14,21,'#b75b4126');
       blend(11,37,10,7,'#8b453c9c');
       oval(8.5,38.5,3.2,1.5,'#6a362d');
       g.beginPath(); g.moveTo(15,-11);
-      g.quadraticCurveTo(35,-23,53,-11);
+      g.quadraticCurveTo(35,soft?-23:-19,53,-11);
       g.quadraticCurveTo(38,-16,16,-7);
-      g.fillStyle = '#3e241fcc'; g.fill();
+      g.fillStyle = soft?'#3e241fa8':'#36251bde'; g.fill();
       g.lineWidth = .44;
       for (let i = 0; i < 85; ++i) {
         const x = 15 + random()*36;
@@ -144,53 +150,74 @@ function portrait(shut) {
         g.strokeStyle = '#291c1b8a'; g.stroke();
       }
       g.beginPath(); g.moveTo(17,1.8);
-      g.quadraticCurveTo(30,shut ? 5 : -8.2,47,-2.5);
+      const lid = shut ? 5 : soft ? -8.8 : -7.6;
+      g.quadraticCurveTo(30,lid,47,-2.5);
       if (!shut) {
         g.quadraticCurveTo(34,7.7,17,1.8);
         g.fillStyle = '#f6e8d9'; g.fill();
         g.save(); g.clip();
         oval(31,.3,6,6,'#28191a');
-        oval(31,.3,4.7,4.7,'#593226');
+        oval(31,.3,4.7,4.7,soft?'#593226':'#40281c');
         oval(31,.3,3.5,3.5,'#181416');
         oval(31-s*2,-1.8,1.2,1.2,'#fff5d6');
         g.restore();
-        g.beginPath(); g.moveTo(17,1.8); g.quadraticCurveTo(30,-8.2,47,-2.5);
+        g.beginPath(); g.moveTo(17,1.8); g.quadraticCurveTo(30,lid,47,-2.5);
       }
       g.strokeStyle = '#2c1a1a'; g.lineWidth = 1.55; g.stroke();
       g.beginPath(); g.moveTo(20,-2); g.quadraticCurveTo(34,-11,47,-4);
       g.strokeStyle = '#995f51'; g.lineWidth = .85; g.stroke();
+      if (!shut) {
+        g.strokeStyle = '#452122b0'; g.lineWidth = .4;
+        for(let i=0;i<11;i++){
+          const u=.45+.05*i,x=17+26*u+4*u*u;
+          const y=1.8*(1-u)**2+2*u*(1-u)*lid-2.5*u*u;
+          g.beginPath();g.moveTo(x,y);g.lineTo(x+u*2.3,y-.5-random()*1.7);g.stroke();
+        }
+      }
       g.restore();
     }
     blend(0,65,30,15,'#c3625b85');
     g.beginPath(); g.moveTo(-23,60);
     g.quadraticCurveTo(-14,60,-6,56); g.lineTo(0,58); g.lineTo(6,56);
     g.quadraticCurveTo(14,60,23,60);
-    g.quadraticCurveTo(0,81,-23,60); g.fillStyle = '#b45b55'; g.fill();
+    g.quadraticCurveTo(0,soft?81:77,-23,60); g.fillStyle = soft?'#b45b55':'#c17a67'; g.fill();
     g.beginPath(); g.moveTo(-23,60); g.quadraticCurveTo(0,65,23,60);
     g.strokeStyle = '#793c35'; g.lineWidth = 1.5; g.stroke();
     blend(0,67,13,2,'#ffa297aa');
+    blend(0,26,6,12,'#ffdcc75d');
+    blend(0,44,7,6,'#85492c47');
+    blend(0,76,17,3,'#a345352a');
     for (let i = 0; i < 2200; i++) oval(random()*170-85,random()*140-45,.25,.25,'#8e332f29');
   });
 }
 
 function hairstyle(long, part = 1) {
   const rows = Array.from({length: 13}, (_, i) => [i/12,1,1]);
-  return loft(rows, 78, (p, a, u) => {
+  function hairline(a) {
     const side = abs(a), nape = smooth(side,1.13,2.35);
-    const fringe = long ? .052 - .008*cos(a*6.3) + .007*sin(4*a) :
-      part > 0 ? .043 - .012*sin(4*a+.4) - .005*cos(a*5) : .058 + .011*sin(4*a-.5);
-    const line = fringe * (1-smooth(side,.61,1.27))
+    const fringe = long ? .05 + .014*cos(a*3.7) + .006*sin(4*a) :
+      part > 0 ? .038 - .011*sin(4*a+.4) - .006*cos(a*5) : .057 + .008*sin(4*a-.5);
+    return fringe * (1-smooth(side,.61,1.27))
       - .016*smooth(side,.85,1.2) - nape*.052 + .002*sin(23*a) + .003*sin(7*a);
-    const phi = Math.asin(clip(line/.117,-.96,.96));
+  }
+  return loft(rows, 78, (p, a, u) => {
+    const phi = Math.asin(clip(hairline(a)/.117,-.96,.96));
     const latitude = phi + (PI*.5 - phi) * u;
     const lift = sin(PI * u);
     const lock = sin(a*20 + u*4) + sin(a*35+u*8)*.45;
-    const r = cos(latitude) * (1 + .015*lock + .066*lift);
+    const linePart = Math.exp(-((a-.32*part+u*.2)**2)/.004);
+    const r = cos(latitude) * (1 + .009*lock + .066*lift-.036*linePart);
     p.x = .0802 * r * sin(a) + .007*lift*part;
     p.y = .117 * sin(latitude) + .0015*lock*(1-u) + .005*lift + (part<0 ? .007*u : 0);
     p.z = .105*r*cos(a) - .012 + .007*lift;
-    if (u === 0) { p.x *= .9; p.z *= .79; }
-    p.shade = .57 + lift*.49 + .063*lock;
+    if (u === 0) { p.x *= .87; p.z = (p.z+.012)*.74-.012; }
+    else if (u < .25) {
+      const amount = (1-4*u)**2;
+      p.y -= amount*.018*(.62+.38*cos(19*a));
+      p.x += .009*part*amount*cos(a);
+      p.z += .005*amount*cos(a);
+    }
+    p.shade = .57 + lift*.49 + .094*lock - .12*linePart;
   });
 }
 
@@ -281,9 +308,11 @@ function tailoring(batch) {
   const skinMesh = (profile, n=12) => batch(loft(profile,n), 2, dermis);
   const seam = (profile, n=14) => batch(loft(profile,n,fabricFold), 2, cloth);
   const shape = (profile, n=14) => batch(loft(profile,n), 2, cloth);
-  const skull = faceGeometry();
-  const face = [false,true].map(shut => batch(skull,1,
-    new THREE.MeshPhongMaterial({vertexColors:true,map:portrait(shut),shininess:19,specular:0x160e09})));
+  const face = [false,true].flatMap(soft => {
+    const skull=faceGeometry(soft);
+    return [false,true].map(shut => batch(skull,1,
+      new THREE.MeshPhongMaterial({vertexColors:true,map:portrait(shut,soft),shininess:19,specular:0x160e09})));
+  });
   // Keep warm diffuse bounce on the skin under blue skylight. Scaling the
   // ambient term lets the fill fall naturally as the campus gets dark.
   for (const material of [dermis, ...face.map(mesh=>mesh.material)]) {
@@ -338,9 +367,16 @@ function tailoring(batch) {
     [.521,.078,.075,-.004,.88],[.526,.081,.075,-.004],
     [.539,.075,.071,-.004],[.542,.067,.063,-.004,.75],[.542,.052,.047,-.003,.43]
   ],28,(p,a)=>{p.y-=.024*max(0,cos(a));}),1,cloth);
-  const sleeve = seam([[-.171,.067,.071,0,.59],[-.166,.074,.082],[-.159,.075,.081,0,.83],
+  const sleeve = seam([[-.172,.043,.046,0,.35],[-.171,.067,.071,0,.59],[-.166,.074,.082],[-.159,.075,.081,0,.83],
     [-.152,.075,.083],[-.098,.077,.084],[-.039,.079,.091],[-.007,.076,.089],
     [.017,.068,.075],[.034,.056,.062],[.049,.028,.039],[.052,.004,.006]],18);
+  const jacketArm = seam([[-.346,.001,.001],[-.334,.035,.041],[-.314,.053,.057],
+    [-.291,.054,.062],[-.269,.057,.06,0,.81],[-.258,.058,.066],[-.231,.056,.066],
+    [-.205,.062,.074],[-.171,.063,.073],[-.123,.069,.078],[-.07,.075,.082],
+    [-.024,.078,.087],[.013,.073,.074],[.037,.051,.057],[.056,.008,.009]],16);
+  const jacketCuff = seam([[-.245,.038,.044,0,.78],[-.223,.048,.052],[-.208,.048,.054],
+    [-.186,.054,.061],[-.163,.051,.056,.001,.83],[-.148,.058,.063],[-.11,.057,.063,.001],
+    [-.071,.06,.066],[-.04,.058,.062],[-.012,.059,.065],[.021,.053,.055],[.047,.017,.019]],14);
   const bicep = skinMesh([[-.328,.014,.012],[-.317,.03,.033],[-.298,.038,.039,-.004],
     [-.271,.041,.045,-.001],[-.24,.043,.048,.003],[-.188,.055,.057,.007],
     [-.152,.057,.06,.003,.83],[-.094,.056,.057,.002,.48]]);
@@ -351,7 +387,7 @@ function tailoring(batch) {
     [-.313,.021,.042],[-.286,.023,.043,.003],[-.259,.022,.034],[-.244,.027,.032]]);
   const hips = shape([[-.064,.062,.047,-.023,.66],[-.032,.126,.089,-.021,.81],
     [-.006,.164,.112,-.016],[.048,.165,.113,-.007,.72],[.098,.15,.101,-.005,.44]]);
-  const thigh = seam([[-.464,.038,.041],[-.441,.062,.069,.004],
+  const thigh = seam([[-.492,.001,.001],[-.482,.031,.036],[-.464,.055,.059],[-.441,.062,.069,.004],
     [-.419,.065,.075,.004,.83],[-.391,.063,.074,.002],[-.35,.067,.076,.002],
     [-.31,.067,.077,.003],[-.26,.073,.083,.006],[-.18,.078,.092,.009],
     [-.12,.084,.099,.005],[-.082,.086,.101,-.004],[-.031,.09,.107,-.01,.85],
@@ -360,7 +396,7 @@ function tailoring(batch) {
     [-.394,.059,.064,0,.8],[-.375,.054,.063],[-.351,.055,.065,-.002,.82],
     [-.329,.053,.06,-.002],[-.271,.054,.061,-.005],[-.18,.06,.072,-.008],
     [-.119,.064,.078,-.009],[-.088,.063,.074,-.005],[-.047,.062,.069,-.004,.86],
-    [-.025,.063,.075],[.001,.064,.072],[.031,.055,.059],[.042,.03,.04]],16);
+    [-.025,.063,.075],[.001,.064,.072],[.031,.055,.059],[.048,.039,.045],[.061,.001,.001]],16);
   const toe = shape([[-.071,.052,.123,.052,.69],[-.062,.055,.129,.052],[-.051,.055,.129,.052],
     [-.04,.053,.121,.048],[-.03,.049,.103,.034],[-.009,.046,.082,.02],
     [.019,.043,.066,.009],[.035,.038,.049,-.009,.76]],18);
@@ -374,18 +410,62 @@ function tailoring(batch) {
     [.436,.14,.091,-.155],[.486,.099,.065,-.149],[.502,.054,.043,-.138],[.505,.002,.003,-.137]],
     18,(p,a)=>{p.x*=1+.32*abs(cos(a));p.z-=.028*abs(sin(a))*max(0,-cos(a));}),1,cloth);
   return { face, shortCut, longCut, swept, tail, locks, neck, shirt, uniform, collar, sleeve, ribbon,
-    bicep, forearm, hand, hips, thigh, shin, toe, sole, strap, bag };
+    bicep, forearm, hand, jacketArm, jacketCuff, hips, thigh, shin, toe, sole, strap, bag };
+}
+
+function studySurface(laptop) {
+  // Small procedural desk textures. +Z is the far edge of the notebook.
+  return painted(512,320,(g,rng)=>{
+    if (laptop) {
+      g.fillStyle='#252d3f'; g.fillRect(0,0,512,320);
+      g.fillStyle='#303c52'; g.fillRect(0,0,512,22); g.fillRect(0,22,93,298);
+      g.fillStyle='#8ca2af'; g.fillRect(18,8,53,5);
+      for(let i=0;i<12;i++) {
+        g.fillStyle=i===3?'#78accf':'#556d8a';g.fillRect(11,38+12*i,30+rng()*32,5);
+      }
+      const ink=['#8bbaed','#91c387','#dacaa4','#c292bb','#c8ced4'];
+      for(let i=0;i<22;i++) {
+        let x=126+Math.floor(4*rng())*11;
+        g.fillStyle='#697592'; g.fillRect(102,39+12*i,9,4);
+        for(let j=0;j<6&&x<424;j++) {
+          const w=11+rng()*45;
+          g.fillStyle=ink[Math.floor(rng()*ink.length)];g.fillRect(x,39+12*i,w,5);
+          x+=w+6;
+        }
+      }
+      return;
+    }
+    g.fillStyle='#f9f3e6';g.fillRect(0,0,512,320);
+    for(const x of [0,256]) {
+      g.fillStyle='#ced8dd';
+      for(let i=0;i<15;i++)g.fillRect(x+18,44+i*18,220,1.5);
+      g.fillStyle='#485f86'; g.fillRect(x+25,21,56,5);
+      let n=x?6:12;
+      for(let j=0;j<n;j++) {
+        let u=24;
+        while(u<201) {
+          const w=9+rng()*25;
+          g.beginPath();g.moveTo(x+u,41+j*18);
+          for(let i=0;i<w;i+=2)g.lineTo(u+x+i,42+j*18-rng()*8);
+          g.lineWidth=1.3;g.strokeStyle='#304878';g.stroke();
+          u+=w+4;
+        }
+      }
+    }
+    g.fillStyle='#ae9c89';g.fillRect(254,0,4,320);
+    for(let i=0;i<10;i++)g.fillRect(246,12+i*32,20,4);
+  });
 }
 
 // A small pool of transforms is shared between all rigs. Local axes stay
 // independent at the shoulders, elbows, hips, knees, neck and ankles.
-function makeRig(group, count) {
+function makeRig(group, count, studyCount) {
   const fabric = new THREE.MeshLambertMaterial();
   const batches = [], colors = new Map();
   const euler = new THREE.Euler(), scale = new THREE.Vector3();
   const piece = new THREE.Matrix4();
-  function batch(geometry, capacity, material = fabric, cast = true) {
-    const mesh = new THREE.InstancedMesh(geometry, material, max(1, count) * capacity);
+  function batch(geometry, capacity, material = fabric, cast = true, baseCount=count) {
+    const mesh = new THREE.InstancedMesh(geometry, material, max(1, baseCount) * capacity);
     mesh.frustumCulled = false; // Individual students are culled before packing.
     mesh.castShadow = cast;
     mesh.receiveShadow = material.isMeshLambertMaterial || material.isMeshPhongMaterial || false;
@@ -412,6 +492,22 @@ function makeRig(group, count) {
     [ .184, .282 ], [ .176, .370 ], [ .151, .408 ], [ .069, .446 ], [0, .447]
   ].map(([x, y]) => new THREE.Vector2(x, y)), 12), 1);
   const coarse = batch(new THREE.CylinderGeometry(1, .83, 1, 5), 12);
+  const desk = studyCount && batch(new THREE.BoxGeometry(), 5, fabric, true, studyCount);
+  const page = studyCount && batch(new THREE.PlaneGeometry(),1,
+    new THREE.MeshLambertMaterial({map:studySurface(false)}),false,studyCount);
+  const display = studyCount && batch(new THREE.PlaneGeometry(),1,
+    new THREE.MeshBasicMaterial({map:studySurface(true)}),false,studyCount);
+  const keys = studyCount && batch(new THREE.PlaneGeometry(),1,new THREE.MeshLambertMaterial({
+    map:painted(512,192,g=>{
+      g.fillStyle='#171a20'; g.fillRect(0,0,512,192);
+      for(let j=0;j<5;j++)for(let i=0;i<14;i++) {
+        if(j===4 && i>3 && i<10) continue;
+        const wide=j===4 && i===3;
+        g.fillStyle='#474c55';g.fillRect(6+i*36,5+j*37,wide?248:32,32);
+        g.fillStyle='#bac4cd';g.fillRect(17+i*36,15+j*37,7,4);
+      }
+    })
+  }),false,studyCount);
   function pose(out, parent, x, y, z, rx = 0, ry = 0, rz = 0) {
     out.makeRotationFromEuler(euler.set(rx, ry, rz, 'YXZ'));
     out.setPosition(x, y, z);
@@ -425,9 +521,66 @@ function makeRig(group, count) {
     if (!colors.has(color)) colors.set(color, new THREE.Color(color));
     mesh.setColorAt(index, colors.get(color));
   }
-  const [root, chest, head, upper, lower, foot, hand] = Array.from({ length: 7 }, () => new THREE.Matrix4());
+  const [root, chest, head, upper, lower, foot, hand, furniture, screen, local, wrist, pen] =
+    Array.from({ length: 12 }, () => new THREE.Matrix4());
+  const [shoulder, elbowPos, wristPos, span, pole, axis, downAxis] =
+    Array.from({length:7},()=>new THREE.Vector3());
+  const swivel = new THREE.Quaternion();
+  downAxis.set(0,-1,0);
+  function alignArm(out, start, end) {
+    axis.subVectors(end,start).normalize();
+    swivel.setFromUnitVectors(downAxis,axis);
+    out.makeRotationFromQuaternion(swivel).setPosition(start).premultiply(root);
+  }
+  function deskItems(a) {
+    if (a.laptop) {
+      put(desk, furniture, 0x92989f,0,.767,.471,.319,.014,.218);
+      put(keys,furniture,0xffffff,0,.776,.488,.285,.11,1,-PI*.5,PI);
+      put(desk, furniture, 0x707780,0,.775,.39,.099,.003,.049);
+      pose(screen, furniture,0,.781,.568,.126);
+      put(desk,screen,0x32353b,0,.1,0,.322,.198,.011);
+      put(desk,screen,0x595c63,0,.1,.005,.315,.191,.003);
+      put(display,screen,0xffffff,0,.102,-.006,.304,.18,1,0,PI);
+    } else {
+      put(desk,furniture,0x414d66,0,.764,.471,.338,.008,.221);
+      put(desk,furniture,0xf4e9db,0,.77,.471,.332,.006,.216);
+      put(page,furniture,0xffffff,0,.774,.471,.332,.216,1,-PI*.5,PI);
+    }
+  }
+  function seatedArm(a,s,time,rest,writing) {
+    // Solve shoulder -> elbow -> wrist in the chair frame. Independent hand
+    // targets keep the stylus tip and the typing fingers at table height.
+    const typing = a.laptop, studying = a.study, writingHand = studying && !typing && s === -1;
+    const stroke = writing*(.019*sin(time*3.15)+.004*sin(time*16));
+    const tap = typing ? .0045*sin(20*time+2*s) : 0;
+    const z = studying ? (typing ? .352+.014*sin(time*2.4+s) : writingHand ? .37+.005*sin(17*time) : .358) : .253+.022*rest*s;
+    const x = studying ? (typing ? .089*s+.01*sin(time*1.6) : writingHand ? -.097+stroke : .135) : .112*s;
+    const height = studying ? a.deskHeight+(typing ? .048+tap : writingHand ? .066+.009*(1-writing) : .039) : a.seatHeight+.192*a.size;
+    wristPos.set(x,height,z).multiplyScalar(1/a.size);
+    shoulder.set(.171*s*a.build,.435,0).applyMatrix4(local);
+    span.subVectors(wristPos,shoulder);
+    const d=span.length();
+    span.normalize();
+    pole.set(s*.52,-1,-.31);
+    pole.addScaledVector(span,-span.dot(pole)).normalize();
+    const along = (.296**2-.253**2+d*d)/(2*d);
+    const bend = Math.sqrt(max(0,.296**2-along*along));
+    elbowPos.copy(shoulder).addScaledVector(span,along).addScaledVector(pole,bend);
+    alignArm(upper,shoulder,elbowPos);
+    alignArm(lower,elbowPos,wristPos);
+    pose(wrist, root, wristPos.x, wristPos.y, wristPos.z,
+      -PI*.5 + (writingHand ? .225 : .039), -s * (studying ? .174 : .39));
+    // The original hand mesh starts 25 cm below the elbow pivot.
+    pose(hand,wrist,0,.252,0,0,(writingHand ? .67 : 1.51)*-s);
+    if (writingHand) {
+      pose(pen,furniture,x+.071,.775+.007*(1-writing),z+.119,-.315,0,.429);
+      put(desk,pen,0x29436f,0,.074,0,.008,.132,.008);
+      put(desk,pen,0x96999f,0,.006,0,.005,.012,.005);
+    }
+  }
   function draw(a, t, distance) {
-    const close = distance < 9, near = distance < 16, far = distance > 105;
+    const seated=a.seated;
+    const close = distance < 9, near = distance < (a.indoor ? 9.5 : 16), far = distance > 105;
     const sphere = near ? rounded : simple;
     const tube = far ? coarse : limb;
     const time = t + a.seed, cycle = a.cycle, walk = a.walk, idle = 1 - walk;
@@ -436,17 +589,22 @@ function makeRig(group, count) {
     const breath = sin(2.28 * time) * .003;
     const rest = sin(a.seed * .82);
     const dx = sin(a.yaw), dz = cos(a.yaw);
-    const rise = c1Floor(a.x+dx*.36,a.z+dz*.36) - c1Floor(a.x-dx*.36,a.z-dz*.36);
+    const rise = a.indoor ? 0 : c1Floor(a.x+dx*.36,a.z+dz*.36) - c1Floor(a.x-dx*.36,a.z-dz*.36);
     const climbing = smooth(abs(rise),.015,.224);
-    const hip = .947 - walk * (.034 + .033 * cos(2 * phaseAngle - .39)) + idle * breath - .072*climbing;
+    const hip = seated ? a.seatHeight/a.size+.092 :
+      .947 - walk * (.034 + .033 * cos(2 * phaseAngle - .39)) + idle * breath - .072*climbing;
     const lean = (.025*rest + sin(time * 1.15) * .012) * idle - sin(phaseAngle) * .024 * walk;
     const { skin, hair, top, pants, shoes, pack, build, long } = a;
     const armWidth = (1+build)*.5;
-    const pitch = .044 * walk + (pack ? .037 : .006) + breath + max(0,rise)*.211;
+    const writing = a.study ? 1-smooth(sin(.53*time),.61,.92) : 0;
+    const pitch = seated ? .036 + breath + .023*rest + writing*(a.laptop ? .084 : .177) :
+      .044 * walk + (pack ? .037 : .006) + breath + max(0,rise)*.211;
     pose(root, null, a.x, .104+a.floor, a.z, 0, a.yaw);
+    if (a.study) { pose(furniture,root,0,a.deskHeight-.76,0);deskItems(a); }
     root.scale(scale.set(a.size, a.size, a.size));
     put(underBody, root,0x181218, lean,.011,.017,.64,1,.755-.432*climbing);
-    pose(chest, root, lean, hip, 0, pitch, -.097 * wave + .091*rest*idle, -lean);
+    pose(local, null, lean, hip, 0, pitch, -.097 * wave + .091*rest*idle, -lean);
+    chest.multiplyMatrices(root,local);
     if (far) {
       put(coarse, chest, top, 0, .273, 0, .212 * build, .506, .14);
     } else if (!near) {
@@ -476,13 +634,15 @@ function makeRig(group, count) {
     }
 
     const talk = a.social && sin(time * 1.05) > .1;
-    const look = (talk ? .067 : .017) * sin(time * 4.45) + (a.phone ? .366 : .014) - .5 * pitch;
-    const glance = .064 * wave + .254*sin(time*.91)*idle + .063*sin(time*.82);
+    const look = seated ? -.022 + .03*sin(time*1.53) + writing*(a.laptop ? .325 : .533) :
+      (talk ? .067 : .017) * sin(time * 4.45) + (a.phone ? .366 : .014) - .5 * pitch;
+    const glance = seated ? .057*sin(time*.83)+.096*sin(time*.46)*(1-writing) :
+      .064 * wave + .254*sin(time*.91)*idle + .063*sin(time*.82);
     pose(head, chest, 0, .683+breath, .024, look, glance, .024*rest-.012*wave);
     if (near) {
       const blink = Number(sin(1.58*time + .65*sin(1.1*time)) > .995);
       const faceWidth = (long ? .96 : 1.015) + .04*rest;
-      put(form.face[blink], head, a.faceTint, 0,0,0,faceWidth,1,1);
+      put(form.face[blink+(long?2:0)], head, a.faceTint, 0,0,0,faceWidth,1,1);
       put(long ? form.longCut : a.part<0 ? form.swept : form.shortCut, head, hair, 0,-.001,-.002,faceWidth,1,1);
       if (a.ponytail) {
         put(form.tail, head, hair, 0,-.005,0,1,.91+.1*rest,1,-.04*wave,.074*wave,.052*wave);
@@ -536,7 +696,8 @@ function makeRig(group, count) {
       const swing = clip((phase-.58)/.42,0,1);
       const lift = sin(PI*swing);
       const stride = a.stride * walk;
-      const z = stride*(phase <= .58 ? .29-phase : -.29*cos(swing*PI)) + (.048+.036*rest)*s*idle;
+      const z = seated ? .338+.062*s*rest :
+        stride*(phase <= .58 ? .29-phase : -.29*cos(swing*PI)) + (.048+.036*rest)*s*idle;
       const toeOff = .435 * smooth(phase,.44,.684) * (1-smooth(phase,.684,.877));
       const heel = .152*(1-smooth(phase,0,.12)+smooth(phase,.88,1));
       const angleFoot = walk*(toeOff-heel);
@@ -545,7 +706,7 @@ function makeRig(group, count) {
       // the other foot. The height is converted back to the rig's scale.
       const fx = a.x + a.size*(x*dz+(z+.04)*dx);
       const fz = a.z + a.size*((z+.04)*dz-x*dx);
-      const tread = (c1Floor(fx,fz)-a.floor)/a.size;
+      const tread = a.indoor ? 0 : (c1Floor(fx,fz)-a.floor)/a.size;
       const ankle = tread + .092 + (.073+.091*climbing)*walk*lift
         + .151*max(0,angleFoot) - .067*min(0,angleFoot);
       const down = hip - ankle;
@@ -593,26 +754,38 @@ function makeRig(group, count) {
       const arm = phone ? -.403 : .102-(.34+.038*rest)*s*swingArm+.053*sin(time*1.9)*idle-.314*gesture;
       const elbow = phone ? -1.938 : -.241-.203*max(0,s*swingArm)-gesture*(1.245+.24*sin(time*5.2));
       const sleeve = a.jacket ? top : skin;
-      pose(upper,chest,.171*s*build,.435,0,arm,0,s*(.129+.124*gesture));
-      pose(lower,upper,0,-.296,0,elbow,-s*(phone ? .56 : .133),-.099*s);
+      if (seated) seatedArm(a,s,time,rest,writing);
+      else {
+        pose(upper,chest,.171*s*build,.435,0,arm,0,s*(.129+.124*gesture));
+        pose(lower,upper,0,-.296,0,elbow,-s*(phone ? .56 : .133),-.099*s);
+      }
       if (near) {
-        put(form.sleeve, upper,top,0,0,0,armWidth,1,armWidth);
-        const radius = armWidth*(a.jacket ? 1.272 : .96);
-        put(form.bicep, upper,sleeve,0,0,0,radius,1,radius);
-        put(form.forearm, lower,sleeve,0,0,0,radius,1,radius);
-        put(limb,upper,a.trim,0,-.158,0,.074*armWidth,.009,.082*armWidth);
+        if (a.jacket) {
+          put(form.jacketArm,upper,top,0,0,0,armWidth,1,armWidth);
+          put(form.jacketCuff,lower,top,0,0,0,armWidth,1,armWidth);
+        } else {
+          put(form.sleeve, upper,top,0,0,0,armWidth,1,armWidth);
+          const radius = armWidth*.96;
+          put(form.bicep, upper,sleeve,0,0,0,radius,1,radius);
+          put(form.forearm, lower,sleeve,0,0,0,radius,1,radius);
+          put(limb,upper,a.trim,0,-.158,0,.075*armWidth,.009,.083*armWidth);
+        }
         if (a.jacket || a.watch && s===1) {
           put(limb,lower,a.watch && s===1 ? 0x222435 : top,0,-.233,0,.045,.037,.05);
           if (a.watch && s===1) put(rounded,lower,0x313643,.039,-.234,0,.009,.022,.022);
         }
-        pose(hand,lower,0,0,0,0,phone ? .808 : -.158*s);
+        if (!seated) pose(hand,lower,0,0,0,0,phone ? .808 : -.158*s);
         put(form.hand,hand,skin,0,0,0,.965,1,1);
         put(rounded,hand,skin,-.019*s,-.302,.036,.013,.036,.014,-.237,-s*.27,-s*.302);
         for (let j=0;j<4;j++) {
           const h = .038-.005*abs(j-2);
           const zf = -.024+.0175*j;
-          put(simple,hand,skin,-s*.005,-.337-h*.54,zf,.0095,h,.01,.073,0,-s*.28);
-          if (close) put(simple,hand,skin,-s*.019,-.334-h*1.52,zf+.002,.009,.017,.009,.109,0,-s*.757);
+          const curled = a.study && !a.laptop && s === -1;
+          const tap = a.laptop ? .127*sin(time*17+3*j+s) : 0;
+          put(simple,hand,skin,-s*(curled ? .015 : .005),-.337-h*.54,zf,
+            .0095,h,.01,.073,0,-s*((curled ? .55 : .28)+tap));
+          if (close) put(simple,hand,skin,-s*(curled ? .04 : .019),-.334-h*(curled ? 1.23 : 1.52),
+            zf+.002,.009,.017,.009,.109,0,-s*(curled ? 1.27 : .757));
         }
         if (phone) {
           put(box,lower,0x1c2231,.04,-.345,.014,.079,.152,.014,-.214);
@@ -717,7 +890,10 @@ function clearForecourt(a) {
   }
 }
 
-export function buildPeople(routes = [], groups = []) {
+// Occupant anchors are in world metres. y is the finished floor and yaw 0
+// faces +Z. Seated readers need a 45 cm seat and a 76 cm high table, centred
+// 47 cm in front of the chair. Their props are attached to the table frame.
+export function buildPeople(routes = [], groups = [], occupants = []) {
   const group = new THREE.Group();
   group.name = 'Sinh viên Bách khoa';
   let state = 32761;
@@ -778,7 +954,61 @@ export function buildPeople(routes = [], groups = []) {
       a.z = z - radius * cos(a.yaw);
     }
   }
-  const rig = makeRig(group, people.length);
+  const outdoorCount = people.length;
+  let studyCount = 0;
+  for (const anchor of occupants) {
+    const a = person();
+    a.indoor = true;
+    a.x = anchor.x;
+    a.z = anchor.z;
+    a.yaw = anchor.yaw ?? 0;
+    a.floor = (anchor.y ?? .1)-.1;
+    a.seated = Boolean(anchor.seated);
+    a.seatHeight = anchor.seatHeight ?? .45;
+    a.deskHeight = anchor.deskHeight ?? .76;
+    a.study = a.seated && Boolean(anchor.study);
+    a.social = !a.seated;
+    a.phone = false;
+    a.pack = null;
+    if (a.study) {
+      ++studyCount;
+      a.laptop = (studyCount%3)===1 || (studyCount%3)===0 && rand()>.68;
+    }
+    if(a.seated) {
+      a.size = .94 + .074*rand();
+      a.badge = false;
+      a.top = pick([red,0xf8f6eb,0x263851,0xe5e4de,red,0x657574,0x403747,0x3c4858]);
+      a.jacket = a.top!==red && a.top!==0xf8f6eb && rand()<.6;
+      a.trim = a.top===red ? 0xece7dc : a.top;
+      a.pants = pick([0x1c2841,0x222730,0x27364c,0x273345,0x27262b]);
+    }
+  }
+  const rig = makeRig(group, people.length, studyCount);
+  // Include ceiling bounce on people inside while preserving night lighting
+  // on the street. The entire campus shares one draw pool for each part.
+  for(const mat of new Set(group.children.map(o=>o.material))){
+    if(!mat.isMeshLambertMaterial&&!mat.isMeshPhongMaterial)continue;
+    const old=mat.onBeforeCompile;
+    const cache=mat.customProgramCacheKey();
+    mat.onBeforeCompile=(shader,renderer)=>{
+      old.call(mat,shader,renderer);
+      shader.vertexShader='varying float fixture;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+        vec3 a=instanceMatrix[3].xyz;
+        bool library=a.z>44.8 && a.z<87. && a.x>98. && a.x<138.;
+        bool classroom=a.z< -19. && a.z> -111. && a.x>219. && a.x<242.;
+        bool theatre=a.z< -119. && a.z> -190. && a.x> -89. && a.x< -55.;
+        fixture=library||classroom||theatre?1.:0.;
+        #include <project_vertex>
+      `);
+      shader.fragmentShader='varying float fixture;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        float facing=max(0.,dot(normal,mat3(viewMatrix)*normalize(vec3(.25,1.,.32))));
+        vec3 bounced=diffuseColor.rgb*vec3(1.04,.97,.87)*(.49+.44*facing);
+        outgoingLight=mix(outgoingLight,.64*outgoingLight+bounced,fixture);
+        #include <opaque_fragment>
+      `);
+    };
+    mat.customProgramCacheKey=()=>cache+'-ceil';
+  }
   const sphere = new THREE.Sphere(new THREE.Vector3(), 1.46);
   const frustum = new THREE.Frustum(), view = new THREE.Matrix4();
   const active = [];
@@ -786,7 +1016,8 @@ export function buildPeople(routes = [], groups = []) {
     const busy = smooth(hr, 5.4, 7.4) * (1 - smooth(hr, 17.1, 22.6));
     const density = .15 + .85 * busy;
     active.length = 0;
-    for (const a of people) {
+    for (let i=0;i<outdoorCount;i++) {
+      const a = people[i];
       if (a.threshold > density) continue;
       locate(a, t);
       active.push(a);
@@ -823,6 +1054,15 @@ export function buildPeople(routes = [], groups = []) {
       sphere.center.set(a.x, .96+a.floor, a.z);
       if (!frustum.intersectsSphere(sphere)) continue;
       rig.draw(a, t, camera.position.distanceTo(sphere.center));
+    }
+    // Indoor poses are independent of the outdoor crowd solver. Keep the
+    // visible readers in place while the user changes the simulated hour.
+    for (let i=outdoorCount;i<people.length;i++) {
+      const a=people[i];
+      sphere.center.set(a.x, a.floor + (a.seated ? .87 : .96), a.z);
+      const distance=camera.position.distanceTo(sphere.center);
+      if (distance > 28 || !frustum.intersectsSphere(sphere)) continue;
+      rig.draw(a,t,distance);
     }
     rig.commit();
   }

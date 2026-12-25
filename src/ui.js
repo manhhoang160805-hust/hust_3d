@@ -3,6 +3,7 @@ import {canvas} from './kit.js';
 import {places} from './world.js';
 export const $=id=>document.getElementById(id);
 const icons={
+  room:'M3 21h18M5 21V4l10-2v19M15 5h4v16M11 12h.7',
   sun:'<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.45 1.45m11.1 11.1L19 19M5 19l1.45-1.45m11.1-11.1L19 5"/>',
   moon:'<path d="M20.8 14.3A9 9 0 119.7 3.2a7.8 7.8 0 0011.1 11.1Z"/>',
   expand:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',

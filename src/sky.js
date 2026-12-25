@@ -27,7 +27,7 @@ export function daylight(scene,renderer){
     uniforms,side:T.BackSide,depthWrite:false,
     vertexShader:`
     varying vec3 ray;
-    void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}
+    void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w*.9999999;}
     `,
     fragmentShader:`
     uniform vec3 topC,edge,sun;
@@ -82,7 +82,7 @@ export function daylight(scene,renderer){
     const requested=camera.position.y>75?274:camera.position.y>32?160:camera.position.y<4&&camera.position.distanceTo(focus)<28?41:81;
     // Refresh directional shadows with the pedestrians and wind, without
     // re-rendering a 2048 px shadow atlas at the full display refresh rate.
-    if(Math.abs(previous-hour)>.025||last.distanceTo(focus)>requested*.25||radius!==requested||t-lastShadow>.065){
+    if(Math.abs(previous-hour)>.025||last.distanceTo(focus)>requested*.25||radius!==requested||t-lastShadow>(camera.far<500 ? .30 : .081)){
       lastShadow=t;
       radius=requested;last.copy(focus);previous=hour;
       sun.target.position.set(focus.x,0,focus.z);

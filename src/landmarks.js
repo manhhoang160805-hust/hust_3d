@@ -33,14 +33,16 @@ export function buildLandmarks(scene) {
     const mid = (north + south) / 2;
     const wings = [[183.2, north, -91], [183.2, -75.2, -56.2], [182.1, -39.4, south]];
     const paint = 0xf4f6f5;
-    function windows(front, length, count) {
+    // The ground floor of the east spine is a traversable interior.
+    function windows(front, length, count, openFrom=Infinity) {
       const pitch = length / count;
       for (let i = 0; i < count; i++) {
         const u = (i + 0.5) * pitch - length / 2;
         const wide = pitch * 0.59;
-        pane(front, u, 4.15, wide, 6.8);
+        const open=(i+.5)*pitch>openFrom;
+        pane(front,u,open?6.05:4.15,wide,open?3:6.8);
         front(u, 4.27, 0.16, wide, 0.21, 0.19, frame);
-        front(u - pitch / 2 + 0.25, 4.18, 0.21, 0.38, 7.94, 0.48, concrete);
+        front(u - pitch / 2 + 0.25,open?6.12:4.18,0.21,0.38,open?4.06:7.94,0.48,concrete);
         for (let f = 0; f < 6; f++) {
           const y = 10.28 + 3.89 * f;
           pane(front, u, y, wide, 2.12);
@@ -51,10 +53,10 @@ export function buildLandmarks(scene) {
       front(0, 8.07, 0.19, length, 0.27, 0.48, concrete);
       front(0, 32.3, 0.01, length, 0.2, 0.3, white);
     }
-    box((core + east) / 2, 16.06, mid, east - core, 32.12, south - north, paint);
+    box((core + east) / 2, 18.16, mid, east - core, 27.92, south - north, paint);
     box((core + east) / 2, 32.14, mid, east - core - 0.5, 0.07, south - north - 0.5, roof);
-    windows(wall(east, mid, 1, 0), south - north, 26);
-    for (const z of [-83.1, -47.8]) windows(wall(core, z, -1, 0), 15.8, 4);
+    windows(wall(east, mid, 1, 0), south - north, 26,0);
+    for (const z of [-83.1, -47.8]) windows(wall(core, z, -1, 0), 15.8, 4,0);
     for (const [west, a, b] of wings) {
       const z = (a + b) / 2, x = (west + core) / 2, d = b - a, w = core - west;
       box(x, 16.06, z, w, 32.12, d, paint);
@@ -62,7 +64,10 @@ export function buildLandmarks(scene) {
       box(x, 32.35, z, w, 0.34, 0.18, trim);
       for (const [faceZ, normal] of [[a, -1], [b, 1]]) {
         const end = faceZ === north || faceZ === south ? east : core;
-        windows(wall((west + end) / 2, faceZ, 0, normal), end - west, end === east ? 17 : 10);
+        if(faceZ===north){
+          windows(wall((west+end)/2,faceZ,0,normal),end-west,17,0);
+          for(let k=0;k<10;k++)pane(wall(west,north,0,-1),-1.8-3.56*k,2.08,2.25,2.85);
+        }else windows(wall((west + end) / 2, faceZ, 0, normal), end - west, end === east ? 17 : 10,core-west);
         box((west + end) / 2, 32.4, faceZ - normal * 0.13, end - west, 0.6, 0.28, paint);
       }
       windows(wall(west, z - 4.5, -1, 0), 10.05, 3);
@@ -177,7 +182,15 @@ export function buildLandmarks(scene) {
   function auditorium() {
     const [, x, z, width, length] = where('C2');
     box(x, 0.51, z, width, 1.02, length, trim);
-    box(x, 5.31, z, width - 3.2, 9.41, length - 1, concrete);
+    // Hollow enclosure. The central east opening leads all the way through
+    // the foyer into the cross aisle in c2-interior.js.
+    box(x - 15.78, 5.31, z, .24, 9.41, 72, concrete);
+    box(x + 15.78, 7.28, z, .24, 5.39, 72, concrete);
+    for (const s of [-1, 1]) {
+      box(x, 5.31, z + s * 35.88, 31.39, 9.41, .24, concrete);
+      box(x + 15.78, 2.79, z + s * 28.45, .24, 3.73, 15.1, concrete);
+      box(x + 15.78, 1.32, z + s * 12.54, .24, .6, 16.72, concrete);
+    }
     box(x, 10.12, z, width + 0.69, 0.47, length + 0.29, white);
     box(x, 10.36, z, width, 0.08, length - 0.6, roof);
     box(x - 0.8, 11.75, z + 0.8, 25.3, 3.1, 47.8, white);
@@ -189,13 +202,16 @@ export function buildLandmarks(scene) {
       long(0, 5.11, 0.95, 72.5, 0.38, 2.15, white);
       for (let i = -8; i <= 8; i++) {
         const u = i * 4.18;
-        long(u, 5.26, 1.37, 0.39, 9.68, 0.58, white);
+        if (s === 1 && i === 0) long(u, 7.48, 1.37, .39, 5.03, .58, white);
+        else long(u, 5.26, 1.37, 0.39, 9.68, 0.58, white);
         long(u, 9.69, 0.79, 0.4, 0.33, 1.71, concrete);
         if (i === 8) continue;
         const center = u + 2.09;
         pane(long, center, 7.36, 3.53, 3.13);
-        pane(long, center, 2.91, 3.49, 3.56);
+        const openGallery = s === 1 && Math.abs(center) < 20.9;
+        if (!openGallery) pane(long, center, 2.91, 3.49, 3.56);
         for (const y of [2.9, 7.36]) {
+          if (openGallery && Math.abs(center) < 4.18 && y < 5) continue;
           long(center, y, 0.15, 0.09, 3.54, 0.11, trim);
           long(center, y + 0.93, 0.15, 3.58, 0.09, 0.11, trim);
         }
@@ -215,7 +231,10 @@ export function buildLandmarks(scene) {
       long(0, 0.57, 1.85, 26.0, 0.9, 0.72, trim);
       long(0, 4.93, 2.12, 25.4, 0.53, 4.39, white);
       long(0, 5.27, 4.29, 25.54, 0.22, 0.17, trim);
-      for (let i = -3; i <= 3; i++) long(i * 4.16, 2.67, 3.43, 0.41, 4.45, 0.41, white);
+      for (let i = -3; i <= 3; i++) {
+        if (s === 1 && i === 0) continue;
+        long(i * 4.16, 2.67, 3.43, 0.41, 4.45, 0.41, white);
+      }
     }
   }
   modern();

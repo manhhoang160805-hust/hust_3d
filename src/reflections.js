@@ -10,7 +10,8 @@ export function localReflections(renderer,scene,floor,basin){
   const vp=new T.Matrix4(),t={value:0};
   const areas=[
     [floor,11,-223,1.76,27],
-    [basin,13,-137,.67,43]
+    [basin,13,-137,.67,43],
+    [scene.getObjectByName('Sàn C7.109'),236.9,-102,.26,13]
   ];
   const on=[];
   areas.forEach(([surfaceMesh],i)=>{
@@ -29,10 +30,10 @@ export function localReflections(renderer,scene,floor,basin){
           vec2 uv=.5+.5*clip.xy/max(.01,clip.w);
           vec3 eyeDir=normalize(cameraPosition-worldPoint);
           float grazing=1.-abs(eyeDir.y);
-          ${i===0?`
+          ${i!==1?`
             vec2 wobble=texture2D(ripples,worldPoint.xz*.41).xy-.5;
             vec3 reflected=textureLod(reflection,uv+wobble*.015,2.6-grazing*.7).rgb;
-            float f=.08+.29*pow(grazing,3.);
+            float f=.06+.23*pow(grazing,3.);
             outgoingLight=mix(outgoingLight,reflected,strength*f);
           `:`
             vec2 p=worldPoint.xz-vec2(13.,-137.);
@@ -66,14 +67,14 @@ export function localReflections(renderer,scene,floor,basin){
       vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       const pending=renderer.shadowMap.needsUpdate;
       const old=renderer.getRenderTarget();
-      floor.visible=basin.visible=false;
+      for(const [mesh] of areas)mesh.visible=false;
       renderer.shadowMap.needsUpdate=false;
       on[i].value=0;
       try{
         renderer.setRenderTarget(rt);
         renderer.render(scene,camera);
       }finally{
-        floor.visible=basin.visible=true;
+        for(const [mesh] of areas)mesh.visible=true;
         renderer.setRenderTarget(old);
         renderer.shadowMap.needsUpdate=pending;
         on[i].value=1-T.MathUtils.smoothstep(d,r*.64,r);

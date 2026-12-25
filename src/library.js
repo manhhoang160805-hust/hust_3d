@@ -243,7 +243,15 @@ export function buildLibrary() {
   }
 
   // Twin reading-room wings, recessed stairwells and roof terraces.
-  box(stone, 0, 21, -3.7, 52.8, 42, 42.2);
+  // The main volume is hollow through the atrium. Leave both entrance
+  // portals and the reading room's rear windows open to the actual campus.
+  box(stone,0,31.4,-3.7,52.8,21.2,42.2);
+  for (const s of signs) box(stone,s*23.1,10.4,-3.7,6.6,20.8,42.2);
+  // Thin spandrel above the two doors, plus their outer jambs.
+  box(stone,0,14.22,17.26,39.6,13.16,.27);
+  for (const s of signs) box(stone,s*14.6,3.82,17.26,10.4,7.64,.27);
+  box(stone,0,7.04,-24.68,39.6,14.08,.24);
+  box(stone,0,18.58,-24.68,39.6,4.44,.24);
   box(shade, 0, .65, -3.7, 53, 1.3, 42.4);
   for (const s of signs) {
     const x = s * 32.1;
@@ -284,7 +292,7 @@ export function buildLibrary() {
     windows(x, 33.67, -4.06, 6.1,1.47,6);
     for (let i=0; i<9; i++) {
       const y = i*3.88 + 3.56;
-      for (let k=0; k<3; k++) windows(s*(3.46 + k*6.61),y,-24.85,5.79,2.2,5,pi);
+      if(i!==3) for (let k=0; k<3; k++) windows(s*(3.46 + k*6.61),y,-24.85,5.79,2.2,5,pi);
       windows(s*23.57,y,-25.2,4.35,3.37,3,pi);
     }
     windows(s*10.12,38.6,-24.86,18.7,3.45,16,pi);
@@ -397,8 +405,10 @@ export function buildLibrary() {
       post(trim,s*x,7.83,z,r+.19,.22);
     }
   }
-  windows(0,4.65,17.46,19,6.42,14);
-  box(0xbc4030,0,3.08,17.63,18.76,.051,.07);
+  for (const x of [-9.4,-7.9,-6.4,-5.1,-1.03,0,1.03,5.1,6.4,7.9,9.4]) {
+    box(trim,x,4.66,17.56,.085,6.43,.15,0,alloy);
+  }
+  for(const y of [5.36,6.72,7.68])box(trim,0,y,17.56,19,.086,.15,0,alloy);
   for(const z of [19.1,20.65,22.2,23.75,25.3,26.85]) box(0x767c86,0,1.455,z,43.3,.008,.017);
   box(0x222933,0,7.786,22.14,17.19,.069,9.3);
   for(let i=-4;i<=4;i++) for(let j=0;j<5;j++) {
@@ -407,14 +417,11 @@ export function buildLibrary() {
   for (const s of signs) {
     const x = s*3.05;
     box(navy,x,5.38,17.88,4.21,.53,.64);
-    box(0x112530,x,3.3,17.85,3.43,3.69,.45,0,dim);
     box(0x2e3234,x,1.47,18.91,3.78,.033,1.58,0,granite);
     for(let k=0;k<14;k++) box(0x484840,x,1.49,18.21+.108*k,3.71,.013,.033);
     for (const l of signs) {
       box(navy,x+l*1.92,3.3,17.88,.38,3.69,.65);
-      box(trim,x+l*.19,2.94,18.15,.043,.87,.09,0,alloy);
     }
-    box(trim,x,3.29,18.1,.048,3.62,.062);
     box(white,x,4.99,18.23,3.46,.21,.077,0,lamp);
   }
   box(stone,0,8.69,22.02,35.52,1.62,9.78);

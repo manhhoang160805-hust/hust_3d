@@ -1,8 +1,8 @@
 {
   "name": "hust-3d",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs", "test": "node --test tests/campus.test.mjs" },
+  "scripts": { "build": "node build.mjs", "test": "node --test tests/campus.test.mjs tests/interiors.test.mjs" },
   "devDependencies": { "esbuild": "0.25.10" }
 }

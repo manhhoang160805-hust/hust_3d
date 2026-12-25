@@ -1,3 +1,6 @@
+import {buildC7Interior} from './c7-interior.js';
+import {buildC2Interior} from './c2-interior.js';
+import {buildLibraryInterior} from './library-interior.js';
 import * as T from 'three';
 import {batch} from './kit.js';
 import {lake} from './map-data.js';
@@ -60,7 +63,13 @@ export function buildWorld(renderer){
   const tree=trees(scene,B,shade);
   const leaves=canopy(scene,shade);
   const staticUpdate=B.finish();
-  const people=buildPeople(routes,groups);
+  const rooms=[buildC7Interior(scene),buildC2Interior(scene),...buildLibraryInterior(scene)];
+  const c7=scene.getObjectByName('C7 · Giảng đường và hai sân trời');
+  const shell=new T.Mesh(new T.BoxGeometry(23,4.1,92),new T.MeshLambertMaterial({color:0xdcdcd7}));
+  shell.position.set(230.5,2.15,-65.3);scene.add(shell);
+  const updates=[...new Set(rooms.map(r=>r.update))];
+  const people=buildPeople(routes,groups,rooms.flatMap(room=>room.people??[]));
+  const bounce=new T.PointLight(0xfff4da,0,9,2);scene.add(bounce);
   scene.add(people.group);
   const traffic=buildTraffic(scene);
   const water=buildWater(scene,lake);
@@ -69,13 +78,25 @@ export function buildWorld(renderer){
   function render(t,hour,camera,focus){
     camera.updateMatrixWorld(true);
     const night=sky.update(t,hour,camera,focus);
+    for(const update of updates)update(t,night,camera);
+    const p=camera.position;
+    const interior=rooms.find(r=>(r.id==='reading'?p.y>10:p.y<10)&&r.sample(p.x,p.z)!=null);
+    // Limit the view distance inside enclosed rooms and cull distant details.
+    c7.visible=p.x>54&&p.z<120&&p.y<102;
+    shell.visible=!c7.visible;
+    const enclosed=interior?.id==='c2'&&p.x< -61;
+    const inRoom=interior?.id==='class'&&p.x>232&&p.z< -93;
+    const far=enclosed?105:inRoom?340:1400;
+    if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
+    bounce.position.copy(p);bounce.position.y+=.69;
+    bounce.intensity=interior?1.45+night*.68:0;
     staticUpdate(night);landmarks(t,night);
     c1.update(t,night);lib.update(t,night,hour);
     tree.update(t);leaves(t);plaza(t,night);
     traffic(t,night,hour,camera);people.update(t,night,camera,hour);
-    water(t,night,camera,renderer,sky.dir,sky.horizon);
+    if(!enclosed&&!inRoom)water(t,night,camera,renderer,sky.dir,sky.horizon);
     reflect(t,camera);
     project(scene,camera,sky.dir,night);
   }
-  return {scene,canvas,render};
+  return {scene,canvas,render,rooms,treeTrunks:tree.coords};
 }

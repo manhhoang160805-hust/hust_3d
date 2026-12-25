@@ -46,3 +46,25 @@ Bản chạy dùng ảnh màu và một số bản đồ pháp tuyến đã nén
 | [Square Concrete Pavers](https://polyhaven.com/a/square_concrete_pavers) | Amal Kumar |
 | [Asphalt 03](https://polyhaven.com/a/asphalt_03) | Charlotte Baglioni và Dario Barresi |
 | [Brushed Concrete](https://polyhaven.com/a/brushed_concrete) | Dimitrios Savva và Dario Barresi |
+
+## Nội thất và cách kiểm chứng
+
+### Giảng đường C7
+
+- [Sơ đồ tầng 1 dùng tại hội nghị REV-ECIT 2025](https://rev-ecit.vn/sites/default/files/File2025/z7327671341271_7b9e987b671efdc8dd39d8c996bdc7af.jpg) được xoay theo trục đường Trần Đại Nghĩa và đặt trong đường bao C7. Trên sơ đồ, lối phía nhà D3 dẫn tới sảnh có quầy lễ tân. Hai sân trời nằm giữa ba cánh nhà. Phòng 109 ở cuối trục hành lang, phía đường Trần Đại Nghĩa. [Báo cáo thường niên của trường, trang 7](https://hust.edu.vn/uploads/sys/about/20240718_bao-cao-thuong-nien-2023-ver-7.pdf#page=7) xác nhận hai tầng dưới có giảng đường.
+- [Ảnh sinh hoạt tại C7-109](https://fpt.hust.edu.vn/vi/news/tin-tuc/sinh-hoat-ngoai-khoa-nhom-chuyen-mon-lich-su-dang-cong-san-viet-nam-hoc-ky-2024-2-302798.html) cho thấy bàn gỗ, khung thép, lưới ngăn bàn, rèm cuốn, dầm tối, quạt trần, máy chiếu và đèn treo. Hình khối sân trời theo [ảnh khánh thành](https://hust.edu.vn/uploads/sys/news/2023_06/cbo_0362.jpg). Vật liệu kính và cửa dựa trên [mô tả của nhà cung cấp](https://eurowindow.biz/tin-tuc/tin-du-an/san-pham-eurowindow-hien-dien-trong-thiet-ke-toa-nha-c7-dh-bach-khoa-ha-noi.html).
+- Mô hình dùng 80 chỗ trong lớp. Số chỗ, hai cửa mở ra hành lang, vị trí đồ đạc và nội dung tiết Giải tích mang tính minh họa. Các phòng có biển số dọc hành lang chủ yếu là mặt ngoài.
+
+### Thư viện Tạ Quang Bửu
+
+- [Sơ đồ các tầng năm 2022](https://library.hust.edu.vn/sites/default/files/So%20do%20th%C6%B0%20vien%202022.pdf) được dùng để đặt sảnh, các ô dịch vụ, đường đến thang máy và phòng 411. [Tư liệu của thư viện](https://library.hust.edu.vn/vi/node/44), [hình ảnh phòng đọc](https://library.hust.edu.vn/vi/node/537) và [phóng sự về không gian thư viện](https://congly.vn/kham-pha-thu-vien-truong-dai-hoc-lon-nhat-viet-nam-173443.html) giúp đối chiếu đường cong quanh khoảng thông tầng, hoa văn nền, hệ giá sách, ghế và quạt.
+- Hai mặt sàn chính được dựng ở cao độ 1,554 m và 13,05 m trong hệ tọa độ mô hình. Chức năng phòng theo sơ đồ tại thời điểm công bố. Cao độ, khoảng cách và hoạt động bên trong đều được mô phỏng.
+
+### Hội trường C2
+
+- Bố cục, màu ghế, rèm, tiêu âm và bục phát biểu được đối chiếu bằng [ảnh khán phòng từ Trường Cơ khí](https://sme.hust.edu.vn/uploads/sme/news/2025_07/img_1841a-1536x1024.jpg), [ảnh sân khấu](https://sme.hust.edu.vn/uploads/sme/news/2025_07/dsc_1222-1536x1017.jpg) cùng [tư liệu cải tạo C2](https://hust.edu.vn/vi/news/hop-tac-doi-ngoai-truyen-thong/dai-hoc-bach-khoa-ha-noi-va-pvcombank-to-chuc-le-ban-giao-gan-bien-cong-trinh-hoi-truong-c2-656150.html).
+- Mô hình chia 840 ghế thành ba dãy theo chiều ngang và dùng 19 bậc phía sau. Có lối lên sân khấu và một phòng hội thảo nối với sảnh. Số ghế và vị trí tương đối giữa các phòng là ước dựng. Tư liệu được chụp ở nhiều thời điểm nên có thể khác hiện trạng sau cải tạo.
+
+### Kiểm tra
+
+Các ảnh trong `gallery/rooms` được chụp trực tiếp từ trình duyệt khi chạy ứng dụng. Hình ảnh và sơ đồ tham khảo ở trên chỉ dùng để đối chiếu. Tọa độ đi bộ và bản đồ thu nhỏ dựa trên cùng một hàm lấy mẫu mặt sàn cho mỗi khu vực. Bài thử tự động kiểm tra các đường đi có thể nối liền và độ chênh cao giữa các bước. Việc này kiểm tra tính nhất quán bên trong mô hình, chưa xác minh được kích thước thực địa.

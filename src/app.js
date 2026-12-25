@@ -1,9 +1,10 @@
+import {floorPlan} from './floorplan.js';
+import {navigation} from './navigation.js';
 import {c1Floor} from './levels.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {buildWorld,places} from './world.js';
-import {blocks,lake} from './map-data.js';
-import {inside,loadSurfaces} from './kit.js';
+import {loadSurfaces} from './kit.js';
 import {$,button,icon,maps,clock} from './ui.js';
 
 const vec=(...a)=>new T.Vector3(...a);
@@ -14,13 +15,25 @@ async function start(){
   await loadSurfaces();
   const camera=new T.PerspectiveCamera(53,1,.18,1400);
   const world=buildWorld(renderer);
+  const nav=navigation(world);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const plan=floorPlan(nav);
+  let eyeLevel=1.62;
+  $('steady').checked=reduced.matches;
+  $('eyeLevel').oninput=e=>{
+    eyeLevel=Number(e.target.value)/100;
+    $('levelValue').textContent=eyeLevel.toFixed(2).replace('.',',')+' m';
+  };
+  const velocity=new T.Vector2();
+  let upper=false,seat=null,action=null,standing=null,heading='',anchor=0;
+  const firstFov=()=>clamp(2*Math.atan(Math.tan(87*Math.PI/360)/camera.aspect)*180/Math.PI,54,78);
   const controls=new OrbitControls(camera,stage);
   controls.enableDamping=true;controls.dampingFactor=.12;
   controls.minDistance=2.1;controls.maxDistance=552;
   controls.rotateSpeed=.47;controls.zoomSpeed=.88;
   controls.screenSpacePanning=false;controls.maxPolarAngle=Math.PI*.59;
   let index=0,flight=null,walk=false,touring=false,tourAge=0,moving=null,yaw=0,pitch=0;
-  let ratio=1,lastFrame=0,slow=0,frames=0,elapsed=0,walkPhase=0;
+  let ratio=1,lastFrame=0,slow=0,fast=0,frames=0,elapsed=0,walkPhase=0;
   const keys=new Set();
   const clockTick=clock(),updateMap=maps(visit);
   const cards=places.map(([name,short],i)=>{
@@ -53,7 +66,7 @@ async function start(){
   }
   function resize(){
     camera.aspect=innerWidth/innerHeight;
-    camera.fov=walk?68:fov(index);camera.updateProjectionMatrix();
+    camera.fov=walk?firstFov():fov(index);camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(2650000/(innerWidth*innerHeight)))*ratio);
     renderer.setSize(innerWidth,innerHeight,false);
   }
@@ -63,7 +76,11 @@ async function start(){
     document.body.classList.toggle('walking',state);
     button('walk',state?'x':'walk',state?'Thoát đi bộ':'Đi bộ');
     controls.enabled=!state&&!flight;
-    camera.fov=state?68:fov(index);camera.updateProjectionMatrix();
+    seat=null;upper=false;heading='';velocity.set(0,0);anchor=0;action=null;
+    $('interact').hidden=true;
+    document.body.classList.remove('seated');
+    camera.near=state ? .065 : .18;
+    camera.fov=state?firstFov():fov(index);camera.updateProjectionMatrix();
   }
   function tour(state){
     touring=state;tourAge=0;
@@ -71,7 +88,7 @@ async function start(){
   }
   function visit(i,keep=false,immediate=false){
     if(!keep)tour(false);
-    if(walk)mode(false);
+    if(walk){mode(false);immediate=true}
     const pos=vec(...places[i][3]),target=vec(...places[i][4]);
     const distance=pos.distanceTo(camera.position);
     const duration=immediate||matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.min(2.9,.65+.0056*distance);
@@ -100,33 +117,88 @@ async function start(){
   controls.addEventListener('start',cancel);
   stage.addEventListener('wheel',cancel,{capture:true});
   const walkSpots=[
-    [11,-269,11,-222],[112,6,119,49],[71.8,95,7,83],[-96.5,-10.16,-122,-11],
-    [13,-114,13,-165],[171,-6,207,-56],[18,-193,13,-130]
+    [11,-269,11,-222],[114.95,30.65,114.95,52,.06],[71.8,95,7,83],[-96.5,-10.16,-122,-11],
+    [13,-114,13,-165],[225.38,-9.1,225.4,-35,.078],[18,-193,13,-130]
   ];
-  function toggleWalk(entry=false){
-    if(walk&&!entry){visit(index,false,true);return}
-    cancel();destinations();mode(true);
-    if(entry){index=0;updateSelection()}
-    const [x,z,a,b]=entry?[12.08,-234,10.4,-218]:walkSpots[index];
-    camera.position.set(x,1.76,z);yaw=Math.atan2(a-x,b-z);pitch=entry?.012:index===3?.086:.045;
-    walking(0);
+  function enter(spot,high=false){
+    cancel();destinations();mode(true);upper=high;
+    const [x,z,a,b,tilt=.012]=spot;
+    const height=nav.sample(x,z,upper);
+    if(height===false)console.warn('Góc nhìn bị chặn',x,z);
+    anchor=height===false ? .1 : height;
+    camera.position.set(x,anchor+eyeLevel,z);
+    yaw=Math.atan2(a-x,b-z);pitch=tilt;
+    updateSelection();walking(0);plan(true,camera.position,yaw,upper);
   }
-  function feasible(x,z){
-    if(x< -152||x>265||z< -281||z>142||inside(x,z,lake))return false;
-    if(Math.hypot(x-13,z+137)<8.4)return false;
-    if(Math.abs(x+121)<.82&&Math.abs(z+11)>2.82&&z>-35.8&&z<5.6)return false;
-    if(Math.abs(x+118.64)<2&&Math.abs(z+2.24)<2.2)return false;
-    const d=Math.abs(x-11),q=-222-z;
-    if(Math.hypot(x+8.8,z+238.4)<.92||Math.hypot(x-29.3,z+236.8)<.91)return false;
-    if(d>7.1&&d<41.5&&z>-270.3&&z<-256.1)return false;
-    if(Math.abs(d-2.4)<.58&&[-8.65,-3.3,2.53,10.21].some(a=>Math.abs(q-a)<.58))return false;
-    if(x>-72&&x<94&&q>-9.65&&q<11.53)return d<6.3;
-    if(q>11.53&&q<19.98&&d<13.4)return d<6.6||q>13.35&&d<12.3;
-    if(z<-230&&d<6.6)return true;
-    if(x>79&&x<157&&z>35&&z<89)return false;
-    if(x>98&&x<138&&z>31&&z<36)return false;
-    if(Math.abs(x-118)<4&&Math.abs(z-17)<1.1)return false;
-    return !blocks.some(([n,a,b,w,d,,poly])=>n!=='C1'&&Math.abs(x-a)<w*.5+2&&Math.abs(z-b)<d*.5+2&&inside(x,z,poly));
+  const doorways=[
+    ['C1',0,[11,-248,11,-221,.084]],
+    ['C2',4,[-47,-155,-71.9,-155,.09]],
+    ['C7',5,walkSpots[5]],
+    ['Thư viện',1,walkSpots[1]]
+  ];
+  for(const [name,id,spot] of doorways){
+    const b=document.createElement('button');
+    b.innerText=name;
+    b.onclick=()=>{$('inside').close();index=id;enter(spot)};
+    $('doorways').append(b);
+  }
+  function toggleWalk(){
+    if(walk){visit(index,false,true);return}
+    enter(walkSpots[index]);
+  }
+  function go(id,viaElevator=false){
+    const item=nav.landmarks.find(m=>m.id===id);
+    if(!item)return;
+    if($('inside').open)$('inside').close();
+    index=item.index;
+    let spot=item.spot;
+    if(viaElevator){
+      const [x,z]=nav.byId[id].lift;
+      spot=id==='reading'?[x,z,111,77,-.018]:[x,z,117,59,.03];
+      if(nav.sample(x,z,id==='reading')===false)spot=item.spot;
+    }
+    enter(spot,id==='reading');
+    if(!reduced.matches)stage.animate([{opacity:.16},{opacity:1}],{duration:viaElevator?530:270});
+  }
+  for(const [i,item] of nav.landmarks.entries()){
+    const el=document.createElement('button');
+    el.id='enter-'+item.id;el.type='button';
+    const photo=interiors[i];
+    el.innerHTML='<img alt="" src="'+photo+'"><span><small>'+item.detail+'</small>'+item.title+'</span><kbd>'+item.key+'</kbd>';
+    el.onclick=()=>go(item.id);
+    $('roomList').append(el);
+  }
+  $('rooms').onclick=()=>{tour(false);destinations();keys.clear();velocity.set(0,0);$('inside').showModal()};
+  function interact(){
+    if(!walk)return;
+    if(seat){
+      const {x,z,rotation,tilt}=standing;
+      camera.position.set(x,anchor+eyeLevel,z);yaw=rotation;pitch=tilt;
+      seat=null;
+    }else if(action?.seat){
+      standing={x:camera.position.x,z:camera.position.z,rotation:yaw,tilt:pitch};
+      seat=action.seat;
+      camera.position.set(seat.x,seat.y+1.18+(eyeLevel-1.62)*.47,seat.z);
+      yaw=seat.yaw;pitch=nav.location(seat.x,seat.z,upper)?.id==='c2'?.085:-.047;
+    }else if(action?.destination){go(action.destination,true);return}
+    if(!$('steady').checked)stage.animate([{opacity:.63},{opacity:1}],{duration:190});
+    document.body.classList.toggle('seated',!!seat);
+    velocity.set(0,0);keys.clear();walking(0);
+  }
+  $('interact').onclick=interact;
+  function roomInfo(){
+    const {x,z}=camera.position;
+    const location=nav.location(x,z,upper);
+    const byHall=Math.abs(x+51)<12&&Math.abs(z+155)<15;
+    const label=location?.title||(byHall?'Lối vào Hội trường C2':places[index][0]);
+    if(label!==heading){
+      heading=label;
+      $('name').textContent=label;
+      $('zone').textContent=(location?.detail||places[index][2]).toLocaleUpperCase('vi');
+    }
+    action=seat?{label:'Đứng lên'}:nav.interaction(x,z,upper);
+    $('interact').hidden=!action;
+    if(action&&$('verb').textContent!==action.label)$('verb').textContent=action.label;
   }
   const eye=(x,z)=>1.76+c1Floor(x,z);
   function passage(){
@@ -146,16 +218,30 @@ async function start(){
     const down=(a,b)=>+(keys.has(a)||keys.has(b));
     const forward=down('KeyW','ArrowUp')-down('KeyS','ArrowDown');
     const right=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft');
-    const d=dt*(down('ShiftLeft','ShiftRight')?7.3:2.7)/Math.max(1,Math.hypot(forward,right));
     const c=Math.cos(yaw),s=Math.sin(yaw),p=camera.position;
-    const x=p.x+(forward*s-right*c)*d,z=p.z+(forward*c+right*s)*d;
-    if(feasible(x,p.z))p.x=x;
-    if(feasible(p.x,z))p.z=z;
-    const walkingNow=forward||right;
-    walkPhase+=d*4;
-    p.y=eye(p.x,p.z)+(walkingNow?.038*Math.sin(walkPhase):0);
+    if(seat)p.y=seat.y+1.18+(eyeLevel-1.62)*.47;
+    if(!seat && dt>0){
+      const speed=(down('ShiftLeft','ShiftRight')?3.44:1.52)/Math.max(1,Math.hypot(forward,right));
+      velocity.x=T.MathUtils.damp(velocity.x,(forward*s-right*c)*speed,15,dt);
+      velocity.y=T.MathUtils.damp(velocity.y,(forward*c+right*s)*speed,15,dt);
+      const oldX=p.x,oldZ=p.z;
+      const steps=Math.max(1,Math.ceil(velocity.length()*dt/.075));
+      for(let i=0;i<steps&&velocity.lengthSq()>.00001;i++){
+        for(const axis of ['x','z']){
+          const step=dt*(axis==='x'?velocity.x:velocity.y)/steps;
+          const floor=nav.sample(p.x+(axis==='x'?step:0),p.z+(axis==='z'?step:0),upper);
+          if(floor!==false&&Math.abs(floor-anchor)<.275){
+            p[axis]+=step;anchor=floor;
+          }
+        }
+      }
+      const distance=Math.hypot(p.x-oldX,p.z-oldZ);
+      walkPhase+=distance*4.58;
+      const bob=$('steady').checked?0:Math.min(1,distance/(dt*1.34))*.025*Math.sin(walkPhase*2);
+      p.y=T.MathUtils.damp(p.y,anchor+eyeLevel+bob,21,dt);
+    }
     controls.target.set(p.x+s*8,p.y+Math.tan(pitch)*8,p.z+c*8);
-    camera.lookAt(controls.target);
+    camera.lookAt(controls.target);roomInfo();
   }
   stage.addEventListener('pointerdown',e=>{
     cancel();
@@ -164,7 +250,9 @@ async function start(){
   },{capture:true});
   stage.addEventListener('pointermove',e=>{
     if(!moving||moving.id!==e.pointerId)return;
-    yaw+=(e.clientX-moving.x)*.005;pitch=clamp(pitch+(e.clientY-moving.y)*.004,-1.31,1.31);
+    const sensitivity=firstFov()*Math.PI/(180*Math.max(340,innerHeight))*(e.pointerType==='touch'?2.95:1.82);
+    yaw+=(e.clientX-moving.x)*sensitivity;
+    pitch=clamp(pitch+(e.clientY-moving.y)*sensitivity,-1.31,1.31);
     moving.x=e.clientX;moving.y=e.clientY;
   });
   stage.onlostpointercapture=()=>moving=null;
@@ -201,24 +289,36 @@ async function start(){
     $('screen').title=full?'Thoát toàn màn hình':'Toàn màn hình';
   };
   document.addEventListener('keydown',e=>{
-    if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.ctrlKey||e.altKey||e.metaKey)return;
+    if($('inside').open&&!e.repeat){
+      const item=nav.landmarks.find(m=>'Key'+m.key===e.code);
+      if(item){go(item.id);return}
+      if(e.code==='KeyI'){$('inside').close();return}
+    }
+    if(document.querySelector('dialog[open]'))return;
     if(e.target.type==='range'&&e.code.startsWith('Arrow'))return;
     if(walk&&/^(Key[WASD]|Arrow|Shift)/.test(e.code)){keys.add(e.code);e.preventDefault()}
     if(e.repeat)return;
     switch(e.code){
-      case 'KeyC':toggleWalk(true);break;
+      case 'KeyN':if(!$('planToggle').hidden)$('planToggle').click();break;
+      case 'KeyI':$('rooms').click();break;
+      case 'KeyE':interact();break;
       case 'KeyH':document.body.classList.toggle('clean');break;
       case 'KeyR':visit(index);break;
       case 'KeyM':$('mini').click();break;
       case 'KeyF':$('screen').click();break;
       case 'Escape':
         destinations();document.body.classList.remove('clean');
-        if(walk)toggleWalk();else cancel();break;
-      default:if(/^Digit[1-7]$/.test(e.code))visit(Number(e.code[5])-1);
+        if(seat)interact();else if(walk)toggleWalk();else cancel();break;
+      default:{
+        const item=nav.landmarks.find(m=>'Key'+m.key===e.code);
+        if(item)go(item.id);
+        else if(/^Digit[1-7]$/.test(e.code))visit(Number(e.code[5])-1);
+      }
     }
   });
   window.addEventListener('keyup',e=>keys.delete(e.code));
-  window.addEventListener('blur',()=>keys.clear());
+  window.addEventListener('blur',()=>{keys.clear();velocity.set(0,0)});
   visit(0,false,true);
   function frame(now){
     const realDt=lastFrame?Math.min(.55,(now-lastFrame)/1000):0;
@@ -243,11 +343,19 @@ async function start(){
       camera.lookAt(controls.target);
     }
     world.render(elapsed,clockTick(realDt),camera,controls.target);
-    updateMap(camera,index,walk);
+    if($('mapbox').open||document.body.classList.contains('places-open'))updateMap(camera,index,walk);
+    plan(walk,camera.position,yaw,upper);
     if(frames===0)$('loading').hidden=true;
-    if(frames++>15&&realDt>.049&&ratio>.68)slow++;
-    else slow=Math.max(0,slow-1);
-    if(slow>25){ratio=Math.max(.68,ratio*.81);slow=0;resize()}
+    // React to sustained frame times, not a single shader compilation.
+    // Restore detail after moving from a heavy outdoor view into a room.
+    if(frames++>15&&!document.hidden){
+      slow=realDt>.048&&ratio>.68 ? slow+1 : Math.max(0,slow-1);
+      fast=realDt<.022&&ratio<1 ? fast+1 : 0;
+      if(slow>24||fast>140){
+        ratio=slow>24?Math.max(.68,ratio*.81):Math.min(1,ratio*1.13);
+        slow=fast=0;resize();
+      }
+    }
     requestAnimationFrame(frame);
   }
   // Let the browser compile material variants in parallel on supported GPUs.

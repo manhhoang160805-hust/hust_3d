@@ -17,12 +17,15 @@ if(process.env.ESBUILD_BINARY){
 }
 const read=f=>fs.readFileSync(f,'utf8');
 const previews=Array.from({length:7},(_,i)=>'data:image/jpeg;base64,'+fs.readFileSync('assets/'+i+'.jpg').toString('base64'));
+const interiors=['c7','hanh-lang','sanh','411','c2','hoi-thao','c1'].map(id=>
+  'data:image/jpeg;base64,'+fs.readFileSync('assets/rooms/'+id+'.jpg').toString('base64'));
 const photos=Object.fromEntries(fs.readdirSync('assets/materials').filter(f=>f.endsWith('.jpg')).map(f=>[
   f.slice(0,-4),'data:image/jpeg;base64,'+fs.readFileSync('assets/materials/'+f).toString('base64')
 ]));
 const html=read('src/shell.html')
  .replace('/* style */',()=>read('src/style.css'))
  .replace('/* license */',()=>read('vendor/LICENSE'))
+ .replace('/* interiors */',()=>JSON.stringify(interiors))
  .replace('/* previews */',()=>JSON.stringify(previews))
  .replace('/* surface maps */',()=>JSON.stringify(photos))
  .replace('/* application */',()=>js.replace(/<\/script/gi,'<\\/script'));

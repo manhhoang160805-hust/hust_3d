@@ -36,9 +36,9 @@ test('Tệp ngoại tuyến nhúng đủ vật liệu, ảnh và mã',()=>{
   const html=read('index.html');
   assert.doesNotMatch(html,/<script[^>]+src=|<link[^>]+href=|\/\* (application|previews|surface maps) \*\//i);
   assert.match(html,/WebGL/);
-  for(const folder of ['assets','assets/materials']){
+  for(const folder of ['assets','assets/materials','assets/rooms']){
     const files=readdirSync(local(folder)).filter(f=>f.endsWith('.jpg'));
-    assert.equal(files.length,folder==='assets'?7:8);
+    assert.equal(files.length,folder==='assets/materials'?8:7);
     for(const file of files){
       const path=folder+'/'+file;
       assert.ok(html.includes('data:image/jpeg;base64,'+readFileSync(local(path)).toString('base64')),path);

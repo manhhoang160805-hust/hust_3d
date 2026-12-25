@@ -178,7 +178,7 @@ export function plazas(scene,B,shade){
     for(let z=-185;z<-81;z+=16)lamp(13+s*8,z,true);
     for(const d of [17,36])lamp(118+s*d,26,true);
     for(const z of [67,83,97,115,128])lamp(s<0?4:70,z);
-    for(let x=-127;x<261;x+=22)if(Math.abs(x-118)>7)lamp(x,s<0?-17:3.05);
+    for(let x=-127;x<261;x+=22)if(Math.abs(x-118)>7)lamp(x===225&&s<0?216.8:x,s<0?-17:3.05);
   }
   const pts=new T.BufferGeometry().setFromPoints(lights.map(x=>new T.Vector3(...x)));
   const flares=new T.Points(pts,new T.PointsMaterial({map:halo.map,transparent:true,depthWrite:false,size:5.6,blending:T.AdditiveBlending}));

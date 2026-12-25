@@ -2,7 +2,7 @@ import * as T from 'three';
 import {blocks,roads,lake} from './map-data.js';
 import {rnd,pick,canvas,texture,tau,inside} from './kit.js';
 
-function leafTexture(){
+export function leafTexture(){
   const c=canvas(512);
   for(let i=0;i<120;i++){
     const t=rnd()*tau,r=193*Math.sqrt(rnd()),x=256+Math.cos(t)*r,y=258+Math.sin(t)*r*.91;
@@ -37,6 +37,7 @@ export function trees(scene,B,shade){
   const q=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'));
   function tree(x,z,h=9+rnd()*5,coral=false){
     // Hero trees have individually tapered branches in canopy.js.
+    if(z>-22&&z<6&&x>=220&&x<231)return;
     if(z>-22&&z<6&&(x<-115||Math.abs(x+104)<.1) || Math.abs(z+137)<20&&Math.abs(Math.abs(x-13)-13)<.1)return;
     coords.push([x,z]);const rad=h*(.28+.17*rnd()), bark=pick(['#66523e','#574635','#54483d','#68584b']);
     const foliage=new T.Color(coral?pick(['#bc6133','#b59632','#cb7f2d']):pick(colors));
