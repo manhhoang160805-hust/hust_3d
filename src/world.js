@@ -92,20 +92,9 @@ export function buildWorld(renderer){
   const water=buildWater(scene,lake);
   const project=photographicLens(renderer);
   const reflect=localReflections(renderer,scene,scene.getObjectByName('Sàn sảnh C1'),scene.getObjectByName('Nước đài phun'));
-  function render(t,hour,camera,focus,events=eventsAt(hour)){
+  function render(t,hour,camera,focus,events=eventsAt(hour),lowCost=false){
     camera.updateMatrixWorld(true);
-    const night=sky.update(t,hour,camera,focus);
-    garden.update(t,hour,camera.position);
-    photo.update(t,night,camera,events.graduation);
-    robot.update(t,night,camera,events.arena);
-    c2.ceremony(events.graduation,t);
-    for(const update of updates)update(t,night,camera);
     const p=camera.position;
-    const evening=T.MathUtils.smoothstep(hour,16.5,18.25)*(1-T.MathUtils.smoothstep(hour,21.75,22.25));
-    lights.set(night,evening*night);
-    dormGroup.visible=p.x>40||p.y>50||p.z> -210||focus.x>p.x+24;
-    if(dormGroup.visible)dorm.update(t,night,camera);
-    east.update(t,night,camera,evening);
     const interior=rooms.find(r=>(r.story||(r.id==='reading'?p.y>10:p.y<10))&&r.sample(p.x,p.z,p.y-1.62)!=null);
     // Limit the view distance inside enclosed rooms and cull distant details.
     c7.visible=p.x>54&&p.x<319&&p.z<120&&p.y<102;
@@ -114,8 +103,20 @@ export function buildWorld(renderer){
     const inRoom=interior?.id==='class'&&p.x>232&&p.z< -93;
     const inDorm=interior?.entry&&p.y<interior.floors*interior.storyHeight+1;
     const inCar=interior?.elevator?.rider(p.x,p.z);
-    const far=inCar?72:inDorm?185:enclosed?105:inRoom?340:1400;
+    const insideB8=interior?.id==='b8'&&inDorm&&p.z<interior.plan.Z0-.02;
+    const far=inCar?72:insideB8?112:inDorm?185:enclosed?105:inRoom?340:1400;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
+    const night=sky.update(t,hour,camera,focus);
+    garden.update(t,hour,camera.position);
+    photo.update(t,night,camera,events.graduation);
+    robot.update(t,night,camera,events.arena);
+    c2.ceremony(events.graduation,t);
+    for(const update of updates)update(t,night,camera);
+    const evening=T.MathUtils.smoothstep(hour,16.5,18.25)*(1-T.MathUtils.smoothstep(hour,21.75,22.25));
+    lights.set(night,evening*night);
+    dormGroup.visible=p.x>40||p.y>50||p.z> -210||focus.x>p.x+24;
+    if(dormGroup.visible)dorm.update(t,night,camera);
+    east.update(t,night,camera,evening);
     bounce.position.copy(p);bounce.position.y+=.69;
     bounce.intensity=interior?1.45+night*.68:0;
     staticUpdate(night);landmarks(t,night);
@@ -124,7 +125,7 @@ export function buildWorld(renderer){
     traffic(t,night,hour,camera);people.update(t,night,camera,hour,events);
     if(p.x<268&&!enclosed&&!inRoom&&!inCar&&!interior?.elevator)water(t,night,camera,renderer,sky.dir,sky.horizon);
     reflect(t,camera);
-    project(scene,camera,sky.dir,night);
+    project(scene,camera,sky.dir,night,inCar||enclosed,lowCost);
   }
   return {scene,canvas,render,rooms,boundary,benches,memories:photo,arena:robot,score:people.score,
     treeTrunks:tree.coords.concat(garden.trunks),obstacles:east.obstacles.concat(dorm.obstacles,photo.obstacles,

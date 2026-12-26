@@ -55,7 +55,9 @@ export function daylight(scene,renderer){
       #include <colorspace_fragment>
     }`
   }));
-  sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);
+  // The sky is opaque with depth writes disabled. Fill only uncovered
+  // pixels once opaque walls and tree silhouettes have written depth.
+  sky.frustumCulled=false;sky.renderOrder=10000;scene.add(sky);
   const summer=document.getElementById('summer');
   const c=new T.Color(),last=new T.Vector3(0,-350,0);
   let previous=-10,radius=0,lastShadow=-1;

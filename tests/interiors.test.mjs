@@ -57,6 +57,37 @@ function line(...path){
     }
   }
 }
+test('B8 · chỉ dựng nội thất khi cần và dùng lại qua các tầng',async()=>{
+  const {buildB8}=await import('../src/b8.js');
+  const local=new Scene(),r=buildB8(local),camera=new PerspectiveCamera();
+  const count=()=>{
+    let total=0;
+    local.traverse(o=>{if(o.isMesh)total++});
+    return total;
+  };
+  const initial=count();
+  const view=(x,z,y)=>{
+    camera.position.set(x,y+1.62,z);
+    r.tick(11,0,camera);
+    return count();
+  };
+  assert.equal(view(12,-256,.1),initial);
+  const [x,z]=r.spawn;
+  const single=view(x,z,r.baseY);
+  assert.ok(single>initial);
+  for(let i=1;i<4;i++)assert.equal(view(x,z,r.baseY+r.storyHeight*i),single);
+  const pair=view(r.entry[0],r.entry[1],r.baseY);
+  assert.equal(pair-single,single-initial);
+  assert.equal(view(x,z,r.baseY),pair);
+  assert.equal(view(12,-256,.1),pair);
+  const maps=new Set();
+  local.traverse(o=>{
+    if(o.material?.map?.image.width>=1024&&o.material.map.image.height>=1024)maps.add(o.material.map);
+  });
+  // Bedding, dry tiles, wet floor and wall are shared by both bays.
+  assert.equal(maps.size,4);
+});
+
 test('Các điểm mở phòng có sàn, hướng nhìn và tên đúng',()=>{
   for(const {spot,id} of nav.landmarks){
     const [x,z,a,b]=spot;
@@ -210,6 +241,32 @@ test('B8 · ba giường tầng 2 + 1, ngăn tủ 2 × 4 đối diện hai buồ
   assert.equal(nav.interaction(x-1.33,Z0-6.129,false,r.baseY,Math.PI/2),null);
   assert.match(nav.interaction(x-1.33,Z0-6.129,false,r.baseY,-Math.PI/2).label,/Mở tủ/);
   for(const seat of r.seats)assert.equal(nav.interaction(seat.x,seat.z,false,seat.y)?.seat,seat);
+});
+test('B8 · cửa xếp có chốt, mở được từ hai phía, trạng thái riêng theo tầng và phòng',()=>{
+  const r=nav.byId.b8,{X,Z0,offset}=r.plan,x=X+offset,h=r.baseY;
+  const camera=new PerspectiveCamera();
+  camera.position.set(x,h+1.62,Z0-5.5);
+  r.tick(25,0,camera);
+  let t=26;
+  for(const [v,bit] of [[-5.5,1],[-6.84,2]]){
+    const z=Z0+v,xDoor=x+.744;
+    const outside=()=>nav.interaction(x,z,false,h,Math.PI/2);
+    const inside=()=>nav.interaction(x+1.35,z,false,h,-Math.PI/2);
+    assert.match(outside().label,/Đóng cửa/);
+    outside().activate();
+    r.tick(t+=.7,0,camera);
+    assert.equal(r.doorMask(x,1),bit);
+    assert.equal(nav.sample(xDoor,z,false,h),false);
+    assert.equal(nav.sample(xDoor,z,false,h+r.storyHeight),h+r.storyHeight);
+    assert.equal(nav.sample(xDoor-2*offset,z,false,h),h);
+    assert.match(inside().label,/Mở cửa/);
+    inside().activate();
+    r.tick(t+=.13,0,camera);
+    assert.equal(nav.sample(xDoor,z,false,h),false);
+    r.tick(t+=.7,0,camera);
+    assert.equal(nav.sample(xDoor,z,false,h),h);
+    assert.equal(r.doorMask(x,1),0);
+  }
 });
 test('B8 · đi tới lavabo và vòi sen, bật tắt và tự ngắt sau 10 giây',()=>{
   const r=nav.byId.b8,{X,Z0,offset}=r.plan,x=X+offset;

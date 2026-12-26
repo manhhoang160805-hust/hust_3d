@@ -112,7 +112,7 @@ export function navigation(world){
       const bench=world.benches?.find(s=>Math.hypot(s.x-x,s.z-z)<1.55);
       return bench?{label:'Ngồi ghế đá',seat:bench}:null;
     }
-    const local=room.interaction?.(x,z,yaw);
+    const local=room.interaction?.(x,z,yaw,anchor);
     if(local)return local;
     const lift=room.elevator?.interaction(x,z,upper);
     if(lift)return lift;

@@ -128,8 +128,12 @@ function lockers(root,B){
   };
 }
 
-// One reusable furnishing set per side. The concrete shells and staircase
-// stay in place, only small props move up/down to the floor in view.
+// Build each furnishing set only on first approach. Keep the concrete
+// structure at all distances. Each side shares one kit across four levels.
+function inRange(p,side){
+  return Math.abs(p.x-X-side*offset)<13&&p.z>Z0-9&&p.z<Z+18&&p.y<Y(levels)+1.56&&
+    (Math.abs(p.x-X)<1.96||p.z>Z0||Math.sign(p.x-X)===side);
+}
 function furnish(scene,side){
   const group=new T.Group();group.name='B8 · Nội thất '+(side<0?'07':'08');scene.add(group);
   const beds=bunks(group),wet=wetroom(group),B=batch(group);
@@ -247,11 +251,11 @@ function furnish(scene,side){
   for(let k=0;k<6;k++)box(.191,.018,-7.116+k*.108,.614,.002,.024,0x9eb5a7,0,'inside');
   const lighting=B.finish();
   let last=0;
-  return {blocks,
-    interaction:(x,z,yaw)=>wet.interaction(x,z)||lockersHere.interaction(x,z,yaw),
+  return {blocks,blocked:wet.blocked,doorMask:wet.doorMask,
+    interaction:(x,z,yaw,level)=>wet.interaction(x,z,yaw,level)||lockersHere.interaction(x,z,yaw),
     update(t,night,p){
       const x=X+side*offset,dy=p.y-1.56;
-      const visible=(Math.abs(p.x-X)<1.96||p.z>Z0||Math.sign(p.x-X)===side)&&Math.abs(p.x-x)<13&&p.z>Z0-9&&p.z<Z+18&&dy<Y(levels);
+      const visible=inRange(p,side);
       if(!visible&&!group.visible)return;
       group.visible=visible;
       group.position.set(x,Y(story(dy)-1),Z0);
@@ -259,7 +263,7 @@ function furnish(scene,side){
       lockersHere.update(visible,localX,localZ,Math.min(.25,t-last));last=t;
       if(!visible)return;
       lighting(night);fan.rotation.y=t*3.36;
-      beds.update(t,night);wet.update(t,night);
+      beds.update(t,night);wet.update(t,night,story(dy)-1);
     }};
 }
 
@@ -271,8 +275,11 @@ export function buildB8(scene){
   B.addMat('wall',roomPaint());
   const ochre=0xe5b667,faded=0xe5cf95,rail=0x436362;
   const run=3.24,foot=2.19,top=foot+run,landing=top+1.49;
-  const seats=[],rooms=signs.map(s=>furnish(shell,s));
-  const bay=x=>rooms[x<X?0:1];
+  const seats=[],rooms=[null,null];
+  const bay=x=>{
+    const i=x<X?0:1;
+    return rooms[i]??=furnish(shell,signs[i]);
+  };
   const wall=(x,y,z,w,h,d,c=lime)=>box(x,y,z,w,h,d,c,0,'wall');
   const wallFace=Z0+.08,back=Z0-7.58;
   box(X,.226,Z-4.91,43.6,.265,9.81,0x847969);
@@ -408,7 +415,9 @@ export function buildB8(scene){
     }
     const u=x-origin(x),v=z-Z0;
     if(Math.abs(u)>2.2||v< -7.3||(v>-.185&&Math.abs(u)>.325))return false;
-    for(const [cx,cz,w,d] of bay(x).blocks){
+    const room=bay(x);
+    if(room.blocked(u,v,f))return false;
+    for(const [cx,cz,w,d] of room.blocks){
       if(Math.abs(u-cx)<w/2+.2&&Math.abs(v-cz)<d/2+.2)return false;
     }
     return Y(f);
@@ -435,9 +444,10 @@ export function buildB8(scene){
         ['WC · Tắm',[x-1.33,Z0-6.129,x+1.7,Z0-6.129,-.208]]
       ];
     },
-    interaction(x,z,yaw){
+    doorMask(x,f){return bay(x).doorMask(f-1)},
+    interaction(x,z,yaw,h=.1){
       if(z>Z0||Math.abs(x-X)<1.96)return;
-      return bay(x).interaction(x-origin(x),z-Z0,yaw);
+      return bay(x).interaction(x-origin(x),z-Z0,yaw,story(h)-1);
     },
     tick(t,night,camera){
       if(!camera?.position)return;
@@ -445,6 +455,9 @@ export function buildB8(scene){
       shell.visible=Math.hypot(p.x-X,p.z-Z)<445||p.y>44;
       if(!shell.visible)return;
       lighting(night);
-      for(const room of rooms)room.update(t,night,p);
+      for(let i=0;i<2;i++){
+        if(!rooms[i]&&inRange(p,signs[i]))rooms[i]=furnish(shell,signs[i]);
+        rooms[i]?.update(t,night,p);
+      }
     }};
 }

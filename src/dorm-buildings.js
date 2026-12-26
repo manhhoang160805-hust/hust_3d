@@ -286,7 +286,9 @@ export function buildDormBuildings(scene){
     updaters.push((t,night,camera)=>{
       const p=camera?.position;
       const dist=p?(p.x-x)**2+(p.y-7)**2+(p.z-z)**2:0;
-      const next=dist>(far?195:212)**2;
+      // The small exterior fixtures on distant buildings are occluded
+      // behind the neighbouring wings in a dorm-room view.
+      const next=dist>(camera?.far<500?(far?66:76):(far?195:212))**2;
       if(far===next)return;
       far=next;
       for(const [mesh,low,full] of reduced){

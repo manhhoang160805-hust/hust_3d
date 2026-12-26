@@ -395,7 +395,7 @@ async function start(){
       controls.target.y=clamp(controls.target.y,.6,68);camera.position.y=Math.max(1.53,camera.position.y);
       camera.lookAt(controls.target);
     }
-    world.render(elapsed,hour,camera,controls.target,events);
+    world.render(elapsed,hour,camera,controls.target,events,ratio<=.82);
     guide.after(stage,hour,upper,camera.position);
     if($('mapbox').open||document.body.classList.contains('places-open'))updateMap(camera,index,walk);
     plan(walk,camera.position,yaw,upper,anchor);

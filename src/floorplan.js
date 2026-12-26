@@ -9,7 +9,7 @@ function title(map,left,right){
   map.fillText(right,384,26,176);
   map.fillStyle='#344e5a';map.fillRect(16,48,368,2);
 }
-function b8Room(plan,f,side){
+function b8Room(plan,f,side,mask){
   const {X,Z0,offset,width,depth,cupboards,table,chair}=plan;
   const cx=X+side*offset,number=f*100+(side<0?7:8);
   const map=canvas(400,410),scale=302/depth;
@@ -60,6 +60,8 @@ function b8Room(plan,f,side){
   // The two folding doors stop at the jambs, not across the openings.
   for(const [a,b] of [[-7.5,-7.271],[-6.409,-5.931],[-5.069,-4.84]])
     line(wet,.748,a,.748,b,4);
+  if(mask&1)line('#c84738',.748,-5.931,.748,-5.069,5);
+  if(mask&2)line('#c84738',.748,-7.271,.748,-6.409,5);
   line(wet,.75,-7.32,2.31,-6.3,1.8);
   line(wet,2.31,-7.32,.75,-6.3,1.8);
   rect(wet,1.54,-6.83,.28,.28,.14);
@@ -215,7 +217,8 @@ export function floorPlan(nav,onFloor){
     const b8=room.id==='b8' && room.plan;
     const side=b8 && Math.abs(p.x-b8.X)>1.96 && p.z<=b8.Z0+.13 ? Math.sign(p.x-b8.X) : 0;
     const wide=b8 ? !side&&Math.abs(p.x-b8.X)>8.5 : room.entry&&Math.abs(p.x-room.entry[0])>15;
-    const page=room.id+'-'+f+(side?'-room'+side:wide?'-long':'')+
+    const mask=side?room.doorMask(p.x,f):0;
+    const page=room.id+'-'+f+(side?'-room'+side+'/'+mask:wide?'-long':'')+
       (room.elevator?'-'+(room.elevator.sample(104.2,69.6,upper)!==false):'');
     if(room.story&&active!==page){
       active=page;
@@ -243,7 +246,7 @@ export function floorPlan(nav,onFloor){
     const key=[page,Math.round(p.x*precision),Math.round(p.z*precision),Math.round(yaw*65)].join('.');
     if(last===key)return;last=key;
     if(!cache.has(page))cache.set(page,b8 ?
-      side ? b8Room(b8,f,side) : b8Hall(room,f,wide) : raster(room,f,wide));
+      side ? b8Room(b8,f,side,mask) : b8Hall(room,f,wide) : raster(room,f,wide));
     const {map,x,z,label}=cache.get(page);
     const info=label||'Sơ đồ tầng và vị trí đang đứng';
     if(panel.getAttribute('aria-label')!==info)panel.setAttribute('aria-label',info);

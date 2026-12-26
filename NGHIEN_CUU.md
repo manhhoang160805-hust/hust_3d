@@ -38,7 +38,7 @@ Toàn bộ cảnh được viết riêng cho dự án. Không sử dụng video,
 - [Ranh khuôn viên trên OpenStreetMap](https://www.openstreetmap.org/relation/16092230) được chiếu lên cùng lưới mét với các công trình. [site-boundaries.js](src/site-boundaries.js) lưu 11 đường bao ngoài có trong bản trích xuất. Thiếu phần tử 1237202846. Tọa độ làm tròn đến đềximét. Tổng theo công thức diện tích đa giác là 261.063,01 m², xấp xỉ 26,11 ha. Đây là ước lượng theo dữ liệu bản đồ, không có giá trị địa chính. Dữ liệu dẫn xuất © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - Đường bao C, D và Hồ Tiền chiếm khoảng 14,52 ha. Ba đường bao khu B kể cả B4 chiếm khoảng 5,14 ha. Phần còn lại gồm khu thể thao và các cơ sở khác. Cảnh 3D giữ đơn vị mét giữa các tòa nhà. Đường công cộng và nhà phố nằm trong tầm nhìn cũng xuất hiện trong cảnh. Đường rào có chừa cổng, lối đi và khoảng lùi theo tường nhà. Mẫu trụ và màu sơn là ước dựng. Khi đi bộ, góc nhìn mặc định theo cạnh dài màn hình là 74°, có thể chỉnh từ 60° đến 94°.
 - Mô tả của người từng quan sát phòng là căn cứ cho diện tích gần 36 m², ba bộ giường tầng chia 2 + 1, hai buồng vệ sinh và tắm ở góc cuối bên phải, tám ngăn tủ đối diện chia hai hàng bốn ngăn. Mô hình chọn hai giường phía trái và một phía phải khi đứng ở cửa. Chiều rộng 4,8 m, sâu 7,5 m tính cả hai buồng, chiều cao thông thủy 3,13 m, màu tường, thiết bị, đồ đạc và ký hiệu phòng đều được ước dựng. Bốn tầng dựa trên [bài viết về khu nội trú Bách khoa](https://giaoduc.net.vn/ky-2-ngo-ky-tuc-xa-cua-dan-ky-thuat-bach-khoa-post19922.gd). Chưa có bản vẽ hoàn công hoặc số đo hiện trạng.
-- Mỗi tầng B8 có hai phòng mẫu có thể đi vào. Nội thất chi tiết được tái sử dụng theo tầng và hướng nhìn. Sơ đồ, vật cản, cửa buồng, ghế, vòi nước và điểm đứng đều dùng hệ tọa độ gốc tại cửa. Vòi sen và lavabo chạy riêng. Gương mờ dùng vật liệu phản sáng để hạn chế số lần dựng cảnh.
+- Mỗi tầng B8 có hai phòng mẫu có thể đi vào. Nội thất chi tiết được tái sử dụng theo tầng và hướng nhìn. Sơ đồ, vật cản, cửa buồng, ghế, vòi nước và điểm đứng đều dùng hệ tọa độ gốc tại cửa. Mỗi buồng có cửa xếp bảy lá với ray trượt. Va chạm giữ lối đi đóng đến khi cửa trượt gần hết hành trình. Mỗi phòng có trạng thái cửa độc lập. Vòi sen và lavabo chạy riêng. Gương mờ dùng vật liệu phản sáng để hạn chế số lần dựng cảnh.
 
 ## Đối chiếu khuôn viên
 
@@ -96,6 +96,12 @@ Bản chạy dùng ảnh màu và một số bản đồ pháp tuyến đã nén
 ### Thang máy thư viện
 
 [Hồ sơ bảo trì thang máy](https://dauthau.asia/ketqua/luachon-nhathau/bao-tri-bao-duong-thang-may-nha-d8-va-02-thang-mitsubishi-thu-vien-ta-quang-buu-1190380.html) đề cập hai thang Mitsubishi tại thư viện. Mô hình dựng một cabin hoạt động giữa sảnh tầng 1 và khu phòng đọc tầng 4. Cửa tầng, cửa cabin, thời gian đóng mở, vị trí nút, lớp ốp và hành trình 5,8 giây được mô phỏng. Camera đi cùng sàn cabin, cửa đóng chặn lối qua ngưỡng. Chưa có căn cứ để gắn thang máy cho B6, B8, B9 hoặc B10.
+
+### Tối ưu dựng hình
+
+- Mỗi cánh B8 tạo nội thất khi đến gần và giữ lại để dùng ở các tầng khác. Hai cánh dùng chung các ảnh chất liệu lớn. Sân trường không cần tải trước hình học giường, tủ, WC và nhà tắm. Bản đồ dùng tọa độ mét nên có thể xác định vị trí và mở phòng trực tiếp.
+- Trình dựng ưu tiên vẽ các bề mặt đặc trước bầu trời, cho phép loại phần bầu trời bị tường che. Khi độ phân giải tự động xuống khoảng 81%, số mẫu tính bóng tiếp xúc giảm từ 14 xuống 8. Trong cabin và khu khép kín của hội trường C2, hiệu ứng quầng nắng được tắt.
+- Khi có nhiều người, chương trình chia khu vực tránh nhau thành các dải rộng 4 m có vùng chồng lấn. Phần cơ thể không xoay riêng sử dụng trực tiếp ma trận của khớp cha.
 
 ### Kiểm tra
 

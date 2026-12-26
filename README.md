@@ -17,7 +17,7 @@ Nhấn **Q** để đứng ngay cửa hoặc chọn **Trong nhà → Phòng B8**
 | ![Tủ 01 đến 08, mỗi hàng bốn ngăn](gallery/rooms/b8-tu.jpg) | ![Buồng tắm và WC ở cuối phòng bên phải](gallery/rooms/b8-wc.jpg) |
 
 - Đứng ở cửa nhìn vào, bên trái có hai bộ giường tầng, bên phải có một bộ. Ba bộ cho sáu chỗ nằm. WC và nhà tắm chiếm góc cuối bên phải. Tám ngăn tủ ở tường đối diện.
-- Tiến lại gần, quay về phía tủ rồi nhấn **E** để lần lượt mở ngăn dưới, mở ngăn trên và đóng lại. Tới lavabo hoặc vào buồng tắm rồi nhấn **E** để dùng nước. Vòi tự ngắt sau 10 giây mô phỏng. Trên điện thoại, chạm nút hành động hiện ra.
+- Tiến lại gần, quay về phía tủ rồi nhấn **E** để lần lượt mở ngăn dưới, mở ngăn trên và đóng lại. Đứng cách cửa xếp một bước, nhìn về phía cửa rồi nhấn **E** để đóng hoặc mở từ trong hay ngoài. Sơ đồ đánh dấu cửa đóng bằng vạch đỏ. Tới lavabo hoặc nhìn vào vòi sen trong buồng tắm rồi nhấn **E** để dùng nước. Vòi tự ngắt sau 10 giây mô phỏng. Trên điện thoại, chạm nút hành động hiện ra.
 - Diện tích 36 m² đã gồm khu vệ sinh. Kích thước 4,8 × 7,5 m, mã phòng và cách bố trí hành lang là phương án ước dựng. Bốn tầng dùng chung sơ đồ phòng mẫu.
 
 ## Ranh khuôn viên
@@ -119,7 +119,7 @@ Mô hình tập trung vào khu giảng đường C, D và khu ký túc xá ở c
 - Sinh viên và người đi đường là nhân vật 3D có chuyển động khớp. Hoạt động, giao thông và bầu trời được mô phỏng cục bộ. Chương trình không sử dụng camera trường, dữ liệu thời tiết trực tiếp hoặc vị trí cá nhân.
 - Chế độ đi bộ tính cao độ bậc thang, vị trí ghế, bàn, tường, trụ và vùng có thể đi. Tầm mắt mặc định là 1,62 m khi đứng, khoảng 1,18 m khi ngồi. Nhân vật trong lớp, phòng ở và phòng đọc có động tác tại chỗ và không đổi lịch theo đồng hồ. Một số vật thể nhỏ và người đi đường có thể đi xuyên qua nhau. Nhấn R nếu camera tự do bị vướng tán cây hoặc tường.
 
-Độ phân giải kết xuất tự hạ nếu tốc độ vẽ thấp kéo dài và tăng dần khi máy có thể vẽ nhanh trở lại. Trình duyệt điện thoại nhỏ dùng bộ đệm không khử răng cưa đa mẫu để giảm tải bộ nhớ đồ họa.
+Ứng dụng chỉ dựng nội thất B8 khi cần và dùng lại đồ đạc giữa các tầng. Lần đầu đến B8 có thể khựng nhẹ do nạp vật liệu và biên dịch shader. Nếu thời gian vẽ mỗi khung hình kéo dài, ứng dụng tự hạ độ phân giải và giảm số mẫu tính bóng tiếp xúc, sau đó tăng lại khi tốc độ ổn định. Trình duyệt điện thoại nhỏ dùng bộ đệm không khử răng cưa đa mẫu để giảm tải bộ nhớ đồ họa.
 
 ## Chỉnh sửa và đóng gói lại
 

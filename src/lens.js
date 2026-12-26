@@ -15,7 +15,7 @@ export function photographicLens(renderer){
   const fx=new T.ShaderMaterial({
     uniforms:{frame:{value:target.texture},depthMap:{value:target.depthTexture},
       pixels:{value:size},focal:{value:scale},range:{value:new T.Vector2()},sunPos:{value:toSun},
-      warmth:{value:0},night:{value:0},occlusion:{value:1},altitude:{value:0}},
+      warmth:{value:0},night:{value:0},probes:{value:14},altitude:{value:0}},
     depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 coord;
     void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -24,7 +24,8 @@ export function photographicLens(renderer){
     uniform sampler2D frame,depthMap;
     uniform vec2 pixels,focal,range;
     uniform vec3 sunPos;
-    uniform float warmth,night,occlusion,altitude;
+    uniform float warmth,night,altitude;
+    uniform int probes;
     float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
     vec3 pointAt(vec2 uv){
       float z=texture2D(depthMap,uv).x;
@@ -36,15 +37,15 @@ export function photographicLens(renderer){
       float angle=hash(gl_FragCoord.xy)*6.2831853;
       vec2 v=vec2(cos(angle),sin(angle));
       float radius=clamp(-r*focal.y*.5*pixels.y/p.z,2.,70.);
-      for(int i=0;i<14;i++){
+      for(int i=0;i<probes;i++){
         v=mat2(-.73737,.67549,-.67549,-.73737)*v;
-        vec2 st=coord+v*(1.6+radius*(float(i)+.1)/14.)/pixels;
+        vec2 st=coord+v*(1.6+radius*(float(i)+.1)/float(probes))/pixels;
         vec3 delta=pointAt(st)-p;
         float d2=dot(delta,delta);
         float cosD=dot(delta,n)*inversesqrt(.00008+d2);
         sum+=max(.0,cosD-.095)*clamp(1.-d2/(r*r),0.,1.);
       }
-      return clamp(1.-sum*.25,.35,1.);
+      return clamp(1.-sum*(3.5/float(probes)),.35,1.);
     }
     vec3 shoulder(vec3 c){
       c=max(vec3(.0),c);
@@ -57,7 +58,7 @@ export function photographicLens(renderer){
       vec3 p=pointAt(uv);
       vec3 n=normalize(cross(dFdx(p),dFdy(p)));
       float ao=1.;
-      if(-p.z<180. && occlusion>.5){
+      if(-p.z<180.){
         float r=clamp(-p.z*.034,.4,3.3);
         ao=visibility(p,n,r);
         col*=mix(vec3(.86,.92,1.)*ao,vec3(1.),.1+.9*smoothstep(95.,180.,-p.z));
@@ -72,7 +73,7 @@ export function photographicLens(renderer){
       float facing=exp(-dot(axis,axis)*3.)*sunPos.z;
       col+=vec3(1.,.635,.29)*facing*(.048+.68*fog)*(.3+warmth);
       // Only scatter light from visible sky, broken up by tree crowns and beams.
-      if(sunPos.z>.38 && warmth>.14 && altitude<.1 && abs(sunPos.x-.5)<.87){
+      if(-p.z>3. && sunPos.z>.38 && warmth>.14 && altitude<.1 && abs(sunPos.x-.5)<.87){
         vec2 ray=(sunPos.xy-uv)*.051;
         float jitter=hash(gl_FragCoord.xy);
         float shafts=0.;
@@ -102,17 +103,18 @@ export function photographicLens(renderer){
   quad.frustumCulled=false;
   const ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const forward=new T.Vector3();
-  return (scene,cam,dir,night)=>{
+  return (scene,cam,dir,night,covered=false,lowCost=false)=>{
     renderer.getDrawingBufferSize(size);
     if(target.width!==size.x||target.height!==size.y)target.setSize(size.x,size.y);
     scale.set(cam.projectionMatrix.elements[0],cam.projectionMatrix.elements[5]);
     const u=fx.uniforms;
     u.range.value.set(cam.near,cam.far);
+    u.probes.value=lowCost?8:14;
     cam.getWorldDirection(forward);
-    const facing=Math.max(0,dir.dot(forward));
+    const facing=covered?0:Math.max(0,dir.dot(forward));
     toSun.copy(dir).multiplyScalar(100).add(cam.position).project(cam);
     toSun.set(toSun.x*.5+.5,toSun.y*.5+.5,facing*(1-night));
-    u.warmth.value=(1-night)*(1-T.MathUtils.smoothstep(dir.y,.04,.76));
+    u.warmth.value=covered?0:(1-night)*(1-T.MathUtils.smoothstep(dir.y,.04,.76));
     u.night.value=night;
     u.altitude.value=T.MathUtils.smoothstep(cam.position.y,24,250);
     renderer.setRenderTarget(target);

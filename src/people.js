@@ -533,15 +533,17 @@ function makeRig(group, count, studyCount, graduateCount) {
   }
   const underBody = contact(1,.568), underFoot = contact(2,.857);
   const form = tailoring(batch);
-  const rounded = batch(new THREE.SphereGeometry(1, 10, 7), 32);
-  const simple = batch(new THREE.SphereGeometry(1, 6, 4), 28);
+  // At the closest LOD both hands use 16 simple finger sections, plus
+  // at most four ear details. Rounded parts also include keeper gloves.
+  const rounded = batch(new THREE.SphereGeometry(1, 10, 7), 12);
+  const simple = batch(new THREE.SphereGeometry(1, 6, 4), 22);
   const box = batch(new THREE.BoxGeometry(), 44);
   const limb = batch(new THREE.CylinderGeometry(1, .77, 1, 8), 20);
   const torso = batch(new THREE.LatheGeometry([
     [ .157, -.026 ], [ .175, -.018 ], [ .166, .021 ], [ .155, .097 ],
     [ .184, .282 ], [ .176, .370 ], [ .151, .408 ], [ .069, .446 ], [0, .447]
   ].map(([x, y]) => new THREE.Vector2(x, y)), 12), 1);
-  const coarse = batch(new THREE.CylinderGeometry(1, .83, 1, 5), 12);
+  const coarse = batch(new THREE.CylinderGeometry(1, .83, 1, 5), 15);
   const robe = batch(loft([
     [-.533,.297,.245,.014,.65],[-.508,.295,.248,.014],[-.156,.243,.182,.005],
     [-.005,.206,.151,.002],[.214,.194,.136],[.379,.205,.137],[.463,.221,.108],
@@ -575,13 +577,26 @@ function makeRig(group, count, studyCount, graduateCount) {
     return out;
   }
   function put(mesh, parent, color, x, y, z, w, h, d, rx, ry, rz) {
-    pose(piece, parent, x, y, z, rx, ry, rz).scale(scale.set(w, h, d));
     const index = mesh.count++;
-    mesh.setMatrixAt(index, piece);
+    if (!rx && !ry && !rz) {
+      // Most pieces inherit their bone's orientation. Scale its basis
+      // directly and transform just the local origin into the packed slot.
+      const a=parent.elements,b=mesh.instanceMatrix.array,i=index*16;
+      b[i]=a[0]*w;b[i+1]=a[1]*w;b[i+2]=a[2]*w;b[i+3]=0;
+      b[i+4]=a[4]*h;b[i+5]=a[5]*h;b[i+6]=a[6]*h;b[i+7]=0;
+      b[i+8]=a[8]*d;b[i+9]=a[9]*d;b[i+10]=a[10]*d;b[i+11]=0;
+      b[i+12]=a[0]*x+a[4]*y+a[8]*z+a[12];
+      b[i+13]=a[1]*x+a[5]*y+a[9]*z+a[13];
+      b[i+14]=a[2]*x+a[6]*y+a[10]*z+a[14];b[i+15]=1;
+    } else {
+      pose(piece, parent, x, y, z, rx, ry, rz).scale(scale.set(w, h, d));
+      mesh.setMatrixAt(index, piece);
+    }
     const lighting = mesh.geometry.attributes.roomLight;
     if (lighting) lighting.array[index] = fixture;
-    if (!colors.has(color)) colors.set(color, new THREE.Color(color));
-    mesh.setColorAt(index, colors.get(color));
+    let tint=colors.get(color);
+    if (!tint) colors.set(color,tint=new THREE.Color(color));
+    mesh.setColorAt(index,tint);
   }
   const [root, chest, head, upper, lower, foot, hand, furniture, screen, local, wrist, pen] =
     Array.from({ length: 12 }, () => new THREE.Matrix4());
@@ -938,6 +953,12 @@ function makeRig(group, count, studyCount, graduateCount) {
       }
     }
   }
+  function upload(attr,count) {
+    if(!attr)return;
+    attr.clearUpdateRanges();
+    attr.addUpdateRange(0,count*attr.itemSize);
+    attr.needsUpdate=true;
+  }
   return {
     reset() { for (const mesh of batches) mesh.count = 0; },
     draw,
@@ -946,12 +967,9 @@ function makeRig(group, count, studyCount, graduateCount) {
         mesh.visible = mesh.count > 0;
         if (!mesh.visible) continue;
         // Upload only the visible prefix, including when transitioning LODs.
-        for (const attr of [mesh.instanceMatrix, mesh.instanceColor,mesh.geometry.attributes.roomLight]) {
-          if (!attr) continue;
-          attr.clearUpdateRanges();
-          attr.addUpdateRange(0, mesh.count * attr.itemSize);
-          attr.needsUpdate = true;
-        }
+        upload(mesh.instanceMatrix,mesh.count);
+        upload(mesh.instanceColor,mesh.count);
+        upload(mesh.geometry.attributes.roomLight,mesh.count);
       }
     }
   };
@@ -1111,18 +1129,26 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
   function addWalkers({points,count,width=2},east=false) {
     const path = pathFrom(points);
     if (path.length < .5) return;
+    // Reject entire routes before computing individual strides and turns.
+    // Allow for lane offsets, endpoint sampling and the avoidance margin.
+    path.bounds=new THREE.Box3();
+    for(const [x,z] of points)path.bounds.expandByPoint(new THREE.Vector3(x,1.4,z));
+    path.bounds.expandByScalar(2.2+.96+4.9);
+    path.first=people.length;
+    const crossesSteps=points.some(([x,z])=>abs(x-11)<7.5 && z>-242)
+      && points.some(([x,z])=>abs(x-11)<7.5 && z<=-242);
     const offset = rand();
     for (let i = 0; i < count; i++) {
       const a = person();
       a.path = path;
       a.east = east;
-      a.crossesSteps = points.some(([x,z])=>abs(x-11)<7.5 && z>-242)
-        && points.some(([x,z])=>abs(x-11)<7.5 && z<=-242);
+      a.crossesSteps = crossesSteps;
       a.lane = min(2.2, max(0, width * .5 - .33)) * (.23 + rand() * .72);
       a.stride = 1.19 + rand() * .128;
       a.speed = a.stride * a.size * (.91 + .19 * rand());
       a.offset = path.length * 2 * (offset + (i + .33 * rand()) / count);
     }
+    path.end=people.length;
   }
   for (const route of routes) addWalkers(route);
   for (const [x, z] of groups) {
@@ -1191,7 +1217,16 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
   }
   const crowdEnd=people.length;
   const players=Array.from({length:10},()=>person());
-  const rig = makeRig(group, people.length, studyCount,graduateCount);
+  // Fixed anchors can only appear within 42 m of the camera. Reserve
+  // enough space for the densest 84 m span, plus every mobile actor.
+  const anchorRange=42;
+  const fixed=occupants.filter(a=>!a.stage).map(a=>a.x).sort((a,b)=>a-b);
+  let maxFixed=0;
+  for(let i=0,j=0;i<fixed.length;i++){
+    while(fixed[i]-fixed[j]>2*anchorRange)j++;
+    maxFixed=max(maxFixed,i-j+1);
+  }
+  const rig = makeRig(group, people.length-fixed.length+maxFixed,studyCount,graduateCount);
   // Include ceiling bounce on people inside while preserving night lighting
   // on the street. The entire campus shares one draw pool for each part.
   for(const mat of new Set(group.children.map(o=>o.material))){
@@ -1218,7 +1253,7 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
   const match=buildMatch(group,players,shadowGeometry(),red);
   const sphere = new THREE.Sphere(new THREE.Vector3(), 1.46);
   const frustum = new THREE.Frustum(), view = new THREE.Matrix4();
-  const active = [];
+  const active = [],columns=new Map(),usedColumns=[];
   function update(t, night, camera, hr = 12, events={}) {
     const busy = smooth(hr, 5.4, 7.4) * (1 - smooth(hr, 17.1, 22.6));
     const density = .15 + .85 * busy;
@@ -1231,18 +1266,40 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
     active.length = 0;
     for (let i=0;i<outdoorCount;i++) {
       const a = people[i];
+      if(a.path && i===a.path.first && !frustum.intersectsBox(a.path.bounds)){
+        i=a.path.end-1;
+        continue;
+      }
       if (a.threshold > (a.east ? residents : density)) continue;
       locate(a, t);
       sphere.center.set(a.x,1.4,a.z);
       if (!frustum.intersectsSphere(sphere)) continue;
       active.push(a);
     }
+    // For larger crowds only compare neighbours in the same 4 m strip.
+    // Include each actor in both strips when near a boundary. Insertion
+    // order is retained for stable accumulation of the avoidance offsets.
+    const partition=active.length>24;
+    if(partition){
+      for(const list of usedColumns)list.length=0;
+      usedColumns.length=0;
+      for(const a of active){
+        const end=Math.floor((a.x+1.8)*.25);
+        for(let i=Math.floor((a.x-1.8)*.25);i<=end;i++){
+          let list=columns.get(i);
+          if(!list)columns.set(i,list=[]);
+          if(!list.length)usedColumns.push(list);
+          list.push(a);
+        }
+      }
+    }
     // Anticipate encounters and sidestep in each walker's local frame.
     for (const a of active) {
       if (!a.path) continue;
       let side = 0;
       const dx = sin(a.yaw), dz = cos(a.yaw);
-      for (const b of active) {
+      const neighbours=partition?columns.get(Math.floor(a.x*.25)):active;
+      for (const b of neighbours) {
         if (a === b) continue;
         const x = b.x - a.x, z = b.z - a.z;
         if (abs(x) > 1.8 || abs(z) > 1.8) continue;
@@ -1296,7 +1353,7 @@ export function buildPeople(routes = [], groups = [], occupants = []) {
       if (a.dorm && abs(camera.position.y-(a.floor+1.775))>1.98) continue;
       sphere.center.set(a.x, a.floor + (a.seated ? .87 : .96), a.z);
       const squared=camera.position.distanceToSquared(sphere.center);
-      if (squared > (a.dorm ? 225 : a.graduate || a.event ? 1764 : 784) || !frustum.intersectsSphere(sphere)) continue;
+      if (squared > (a.dorm ? 225 : a.graduate || a.event ? anchorRange**2 : 784) || !frustum.intersectsSphere(sphere)) continue;
       rig.draw(a,t,Math.sqrt(squared));
     }
     const inRange=camera.position.distanceToSquared(match.center)<150*150;

@@ -157,6 +157,77 @@ function finishMaterial(kind,night){
   return m;
 }
 
+// Both vinyl partitions share one draw call. The seven rigid leaves stay
+// connected as the runner slides. Each floor keeps its own closed state.
+function foldingDoors(group,doors){
+  const material=new T.MeshPhongMaterial({shininess:28});
+  material.onBeforeCompile=s=>{
+    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',
+      'outgoingLight=.48*outgoingLight+.56*diffuseColor.rgb;\n#include <opaque_fragment>');
+  };
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),material,doors.length*14);
+  mesh.name='B8 · Cửa xếp';mesh.receiveShadow=true;mesh.castShadow=true;
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  mesh.boundingSphere=new T.Sphere(v(.75,1.07,split),1.72);
+  group.add(mesh);
+  const obj=new T.Object3D(),color=new T.Color();
+  const states=new Map(),amount=[0,0];
+  let level=0,last=0;
+  const closed=(f,i)=>!!((states.get(f)||0)&(1<<i));
+  function draw(i,a){
+    const {z}=doors[i],start=z-.57,dz=(.163+.813*a)/7;
+    const angle=Math.asin(dz/.146);
+    let k=i*14;
+    function box(x,y,u,w,h,d,rotation,tint){
+      obj.position.set(x,y,u);obj.rotation.y=rotation;obj.scale.set(w,h,d);
+      obj.updateMatrix();mesh.setMatrixAt(k,obj.matrix);mesh.setColorAt(k++,color.set(tint));
+    }
+    for(let j=0;j<7;j++){
+      box(.738,1.076,start+dz*(j+.5),.147,2.039,.018,j%2?angle:-angle,
+        j%2?0x9fbbb3:0xc8d9d2);
+    }
+    const u=start+dz*7;
+    box(.736,1.079,u,.118,2.055,.028,0,0x708983);
+    for(const s of pair){
+      box(.736+s*.107,1.04,u-.043,.016,.224,.016,0x677d7f);
+      for(const y of [.932,1.148])box(.736+s*.08,y,u-.021,.069,.015,.054,0,steel);
+    }
+    mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
+  }
+  doors.forEach((_,i)=>draw(i,0));
+  return {
+    update(t,f){
+      const step=T.MathUtils.clamp((t-last)/.56,0,1);
+      for(let i=0;i<doors.length;i++){
+        const target=Number(closed(f,i)),a=amount[i];
+        if(a===target)continue;
+        amount[i]=level===f?a+T.MathUtils.clamp(target-a,-step,step):target;
+        draw(i,amount[i]**2*(3-2*amount[i]));
+      }
+      level=f;last=t;
+    },
+    mask:f=>states.get(f)||0,
+    blocked(x,z,f){
+      if(Math.abs(x-.744)>.294)return false;
+      for(let i=0;i<doors.length;i++){
+        if(Math.abs(z-doors[i].z)<.45&&(closed(f,i)||f===level&&amount[i]>.025))return true;
+      }
+      return false;
+    },
+    interaction(x,z,yaw,f){
+      if(yaw==null)return;
+      const facing=sin(yaw);
+      const outside=x>=-.93&&x<=.417&&facing>.56;
+      const inside=x>1.068&&x<2.28&&facing<-.56;
+      if(!outside&&!inside)return;
+      const i=doors.findIndex(d=>Math.abs(z-d.z)<.47);
+      if(i<0)return;
+      return {label:(closed(f,i)?'Mở':'Đóng')+' cửa '+(i?'nhà tắm':'WC'),
+        activate:()=>states.set(f,(states.get(f)||0)^(1<<i))};
+    }
+  };
+}
+
 export function wetroom(root){
   const blocks=[],night={value:0},groups=new Map();
   const group=new T.Group();group.name='B8 · WC, phòng tắm và lavabo';root.add(group);
@@ -242,16 +313,6 @@ export function wetroom(root){
     box(.744,2.149,z,.121,.069,.934,steel,0,'chrome');
     box(.743,2.112,z,.045,.014,.932,charcoal);
     for(const s of pair)box(.744,1.07,z+s*.436,.117,2.14,.036,steel,0,'chrome');
-    // The lightweight folding panels gather against the jamb. The open
-    // clear width at walking height remains just over 0.8 metres.
-    const edge=z-.558;
-    for(let k=0;k<7;k++){
-      const u=edge+.0234*k;
-      box(.738,1.076,u,.146,2.039,.018,k%2?0xa2c5b9:0xd2e0da,0,'body',[0,k%2?.151:-.151,0]);
-    }
-    box(.736,1.079,z-.407,.118,2.055,.028,0x708983);
-    bar([.659,.898,z-.452],[.659,1.139,z-.452],.012);
-    for(const y of [.898,1.139])bar([.655,y,z-.452],[.707,y,z-.417],.008);
     box(.684,2.656,z,.048,.364,.81,0x738482);
     for(let j=0;j<5;j++)box(.652,2.52+j*.067,z,.059,.022,.753,0xc9d7d5,0,'body',[0,0,-.43]);
     box(.678,2.315,z,.036,.168,.462,0x46514e,.006);
@@ -469,12 +530,16 @@ export function wetroom(root){
 
   // No water draw calls or buffer uploads while both taps are closed.
   const spray=flow(group,jets,.026),tap=flow(group,[v(sx,.932,-4.602)],.703);
+  const folding=foldingDoors(group,doors);
   let now=0;
-  function update(t,dark){
+  function update(t,dark,level=0){
+    folding.update(t,level);
     now=t;night.value=dark;
     spray.update(t);tap.update(t);
   }
-  function interaction(x,z){
+  function interaction(x,z,yaw,level=0){
+    const door=folding.interaction(x,z,yaw,level);
+    if(door)return door;
     const washing=Math.abs(x-sx)<.707&&z> -4.48&&z< -3.72;
     const showering=x>1.01&&x<2.42&&Math.abs(z-bath)<.567;
     if(!washing&&!showering)return null;
@@ -483,7 +548,7 @@ export function wetroom(root){
       (valve.on(now)?'Tắt vòi sen':'Bật vòi sen');
     return {label,activate(){valve.toggle(now)}};
   }
-  return {blocks,doors,update,interaction};
+  return {blocks,doors,update,interaction,blocked:folding.blocked,doorMask:folding.mask};
 }
 
 // A frosted cabinet panel suggests the light from the opposite window.
